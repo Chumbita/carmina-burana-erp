@@ -12,13 +12,7 @@ import { useNavigate } from "react-router-dom";
 import { MoreHorizontal, Trash2 } from "lucide-react";
 import { DiscardProductionModal } from "./DiscardProductionModal";
 import { formatDateTime } from "@/lib/utils/formatters";
-
-const statusConfig = {
-  PLANNED: { className: "bg-slate-100 text-slate-800 border-slate-200", label: "Planeada" },
-  DONE: { className: "bg-emerald-50 text-emerald-700 border-emerald-200", label: "Completada" },
-  CANCELLED: { className: "bg-red-50 text-red-700 border-red-200", label: "Cancelada" },
-  DISCARDED: { className: "bg-slate-100 text-slate-500 border-slate-200", label: "Descartada" },
-};
+import { formatShortDate, getProductionStatus } from "../dto/production.dto";
 
 export function ProductionHistoryTable({ productions, hasRecords, onDiscard, page = 1, pageSize = 20 }) {
   const navigate = useNavigate();
@@ -39,18 +33,13 @@ export function ProductionHistoryTable({ productions, hasRecords, onDiscard, pag
       accessor: "produced_quantity",
       render: (value, row) => `${value} ${row.base_uom_symbol || ""}`,
     },
-    { header: "Fecha programada", accessor: "schedule_date", render: (value) => {
-      if (!value) return "Sin fecha";
-      const [datePart] = String(value).split("T");
-      const [y, m, d] = datePart.split("-");
-      return y && m && d ? `${d}/${m}/${y}` : datePart;
-    } },
+    { header: "Fecha programada", accessor: "schedule_date", render: (value) => (value ? formatShortDate(value) : "Sin fecha") },
     { header: "Fecha completada", accessor: "completed_at", render: (value) => formatDateTime(value) },
     {
       header: "Estado",
       accessor: "status",
       render: (value, row) => {
-        const config = statusConfig[value] || { className: "bg-gray-100 text-gray-800", label: value };
+        const config = getProductionStatus(value);
         return (
           <div className="flex items-center gap-2">
             <Badge className={`font-medium shadow-none ${config.className}`}>{config.label}</Badge>

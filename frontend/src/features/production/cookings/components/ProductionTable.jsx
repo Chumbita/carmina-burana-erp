@@ -5,16 +5,10 @@ import { Button } from "@/components/ui/Button";
 import { useNavigate } from "react-router-dom";
 import { Play, X } from "lucide-react";
 import { formatDecimal } from "@/lib/utils/formatters"
+import { formatShortDate, getProductionStatus } from "../dto/production.dto";
 import { ExecuteProductionModal } from "./ExecuteProductionModal";
 import { CancelProductionModal } from "./CancelProductionModal";
 
-
-function formatDateDMY(value) {
-  if (!value) return "";
-  const [datePart] = String(value).split("T");
-  const [y, m, d] = datePart.split("-");
-  return y && m && d ? `${d}/${m}/${y}` : datePart;
-}
 
 export function ProductionTable({ productions, hasRecords, onExecute, onCancel, page = 1, pageSize = 20 }) {
   const navigate = useNavigate();
@@ -71,15 +65,12 @@ export function ProductionTable({ productions, hasRecords, onExecute, onCancel, 
       accessor: "planned_quantity",
       render: (value, row) => `${formatDecimal(value)} ${row.base_uom_symbol || ""}`
     },
-    { header: "Fecha programada", accessor: "schedule_date", render: (value) => (value ? formatDateDMY(value) : "Sin fecha") },
+    { header: "Fecha programada", accessor: "schedule_date", render: (value) => (value ? formatShortDate(value) : "Sin fecha") },
     {
       header: "Estado",
       accessor: "status",
       render: (value) => {
-        const statusConfig = {
-          PLANNED: { className: "bg-slate-100 text-slate-800 border-slate-200", label: "Planeada" },
-        };
-        const config = statusConfig[value] || { className: "bg-gray-100 text-gray-800", label: value };
+        const config = getProductionStatus(value);
         return <Badge className={`font-medium shadow-none ${config.className}`}>{config.label}</Badge>;
       },
     },
