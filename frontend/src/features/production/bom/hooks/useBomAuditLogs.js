@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { auditLogService } from "@/lib/api/auditLogService";
 import privateClient from "@/lib/api/privateClient";
-import { ENDPOINTS } from "@/lib/api/endpoints";
+import { enrichBomAuditLogs } from "../dto/bomAuditLog.dto";
 
 const PAGE_SIZE = 10;
 
@@ -50,18 +50,7 @@ export function useBomAuditLogs(parentItemId) {
           page,
           PAGE_SIZE,
         );
-        const logs = (data.data || []).map((log) => ({
-          ...log,
-          userName: userMap[log.user_id] || `Usuario #${log.user_id}`,
-          oldVersion: log.old_data?.version ?? null,
-          newVersion: log.new_data?.version ?? null,
-          changedHeaderKeys: computeHeaderChanges(
-            log.old_data,
-            log.new_data,
-            log.action,
-          ),
-          changedLines: computeLineChanges(log.old_data, log.new_data),
-        }));
+        const logs = enrichBomAuditLogs(data.data || [], userMap);
         setAuditLogs(logs);
         setTotalItems(data.pagination.total_items);
         setTotalPages(data.pagination.total_pages);
@@ -91,70 +80,4 @@ export function useBomAuditLogs(parentItemId) {
     changePage: setPage,
     refetch,
   };
-}
-
-/**
- * Campos del header del BOM que se muestran en el diff (excluye versionado).
- */
-const HEADER_KEYS = ["quantity", "uom_id", "uom_symbol"];
-
-function computeHeaderChanges(oldData, newData, action) {
-  if (action === "CREATED") return [];
-  if (!oldData || !newData) return [];
-  return HEADER_KEYS.filter((k) => oldData[k] !== newData[k]);
-}
-
-function computeLineChanges(oldData, newData) {
-  const oldLines = oldData?.lines || [];
-  const newLines = newData?.lines || [];
-
-  const oldMap = new Map(oldLines.map((l) => [l.component_item_id, l]));
-  const newMap = new Map(newLines.map((l) => [l.component_item_id, l]));
-
-  const allIds = new Set([...oldMap.keys(), ...newMap.keys()]);
-  const changes = [];
-
-  for (const id of allIds) {
-    const oldLine = oldMap.get(id);
-    const newLine = newMap.get(id);
-
-    if (oldLine && !newLine) {
-      changes.push({
-        component_item_id: id,
-        component_name: oldLine.component_name || `Item #${id}`,
-        type: "removed",
-        oldQty: oldLine.quantity,
-        newQty: null,
-        oldUom: oldLine.uom_symbol,
-        newUom: null,
-      });
-    } else if (!oldLine && newLine) {
-      changes.push({
-        component_item_id: id,
-        component_name: newLine.component_name || `Item #${id}`,
-        type: "added",
-        oldQty: null,
-        newQty: newLine.quantity,
-        oldUom: null,
-        newUom: newLine.uom_symbol,
-      });
-    } else if (oldLine && newLine) {
-      const qtyChanged = oldLine.quantity !== newLine.quantity;
-      const uomChanged = oldLine.uom_symbol !== newLine.uom_symbol;
-      if (qtyChanged || uomChanged) {
-        changes.push({
-          component_item_id: id,
-          component_name:
-            newLine.component_name || oldLine.component_name || `Item #${id}`,
-          type: "modified",
-          oldQty: oldLine.quantity,
-          newQty: newLine.quantity,
-          oldUom: oldLine.uom_symbol,
-          newUom: newLine.uom_symbol,
-        });
-      }
-    }
-  }
-
-  return changes;
 }

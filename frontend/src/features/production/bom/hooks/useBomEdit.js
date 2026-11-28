@@ -4,12 +4,12 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { createBomSchema } from '../schemas/bom.schema'
 import { useItems } from '@/hooks/useItems'
 import { bomService } from '../services/bomService'
-
-function extractErrorMessage(err) {
-  if (err?.response?.data?.detail) return err.response.data.detail
-  if (err?.message) return err.message
-  return 'Error al guardar la fórmula'
-}
+import {
+  DEFAULT_BOM_LINE,
+  buildBomPayload,
+  extractBomErrorMessage,
+  toBomEditFormValues,
+} from '../dto/bom.dto'
 
 export function useBomEdit(bom) {
   const [error, setError] = useState(null)
@@ -36,25 +36,12 @@ export function useBomEdit(bom) {
   useEffect(() => {
     if (bom) {
       newLinesRef.current = new Set()
-      const defaultValues = {
-        parent_item_id: bom.parent_item_id,
-        quantity: Number(bom.quantity) || 0,
-        uom_id: bom.bom_uom_id,
-        valid_from: bom.valid_from
-          ? new Date(bom.valid_from).toISOString().slice(0, 16)
-          : '',
-        lines: bom.lines.map((line) => ({
-          component_item_id: line.component_item_id,
-          quantity: Number(line.quantity) || 0,
-          uom: line.uom_id ?? null,
-        })),
-      }
-      reset(defaultValues)
+      reset(toBomEditFormValues(bom))
     }
   }, [bom, reset])
 
   const handleAddLine = useCallback(() => {
-    append({ component_item_id: 0, quantity: 1, uom: null })
+    append({ ...DEFAULT_BOM_LINE })
     newLinesRef.current.add(fields.length)
     setNewLineVersion((v) => v + 1)
   }, [append, fields.length])
@@ -85,19 +72,12 @@ export function useBomEdit(bom) {
     async (data) => {
       setError(null)
       try {
-        const response = await bomService.create({
-          parent_item_id: data.parent_item_id,
-          quantity: data.quantity,
-          uom_id: data.uom_id,
-          lines: data.lines.map((line) => ({
-            component_item_id: line.component_item_id,
-            quantity: line.quantity,
-            uom: line.uom || null,
-          })),
-        })
+        const response = await bomService.create(
+          buildBomPayload(data, { includeValidFrom: false }),
+        )
         return { success: true, newId: response.id }
       } catch (err) {
-        setError(extractErrorMessage(err))
+        setError(extractBomErrorMessage(err))
         return { success: false }
       }
     },
