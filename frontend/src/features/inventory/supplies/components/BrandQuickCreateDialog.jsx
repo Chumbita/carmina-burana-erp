@@ -1,6 +1,6 @@
 import { useState } from "react"
 
-import { BrandForm } from "@/features/Inventario/brands"
+import { BrandForm } from "@/features/inventory/brands"
 import { brandService } from "@/lib/api/brandService"
 import { useNotification } from "@/components/shared/notifications/useNotification"
 

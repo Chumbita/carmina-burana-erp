@@ -1,6 +1,6 @@
 import { Badge } from "@/components/ui/Badge"
 import { formatCurrency, formatDate, formatDecimal } from "@/lib/utils/formatters"
-import { estadoStyles } from "@/features/Inventario/gestion_insumos"
+import { estadoStyles } from "@/features/inventory/supplies"
 
 export const lowStockColumns = [
   { header: "Item", accessor: "item_name" },

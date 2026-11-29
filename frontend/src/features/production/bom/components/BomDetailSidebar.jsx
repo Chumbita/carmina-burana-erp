@@ -1,6 +1,6 @@
 import { BoxesIcon } from "lucide-react"
 
-import { EntityDetailPage } from "@/components/shared/DetailPage/EntityDetailPage"
+import { EntityDetailPage } from "@/components/shared/detail-page/EntityDetailPage"
 import { formatDecimal } from "@/lib/utils/formatters"
 
 import { formatBomDate, getBomStatusLabel } from "../dto/bom.dto"

@@ -15,45 +15,45 @@ const DashboardPage = lazy(
 
 //insumos pages
 const SuppliesPage = lazy(
-  () => import("@/features/Inventario/gestion_insumos/pages/SuppliesPage"),
+  () => import("@/features/inventory/supplies/pages/SuppliesPage"),
 );
 
 const InventoryDashboardPage = lazy(
-  () => import("@/features/Inventario/dashboard/pages/InventoryDashboardPage"),
+  () => import("@/features/inventory/dashboard/pages/InventoryDashboardPage"),
 );
 
 const SupplyDetailPage = lazy(
-  () => import("@/features/Inventario/gestion_insumos/pages/SupplyDetailPage"),
+  () => import("@/features/inventory/supplies/pages/SupplyDetailPage"),
 );
 
 const PackagingSupplyDetailPage = lazy(() =>
-  import('@/features/Inventario/gestion_insumos/pages/PackagingSupplyDetailPage')
+  import('@/features/inventory/supplies/pages/PackagingSupplyDetailPage')
 );
 
 const SupplyEntryPage = lazy(() =>
-  import('@/features/Inventario/supply-entry/pages/SupplyEntryPage')
+  import('@/features/inventory/supply-entry/pages/SupplyEntryPage')
 );
 
 const SuppliersPage = lazy(() =>
-  import('@/features/Inventario/suppliers').then((module) => ({
+  import('@/features/inventory/suppliers').then((module) => ({
     default: module.SuppliersPage,
   })),
 );
 
 const SupplierDetailPage = lazy(() =>
-  import('@/features/Inventario/suppliers').then((module) => ({
+  import('@/features/inventory/suppliers').then((module) => ({
     default: module.SupplierDetailPage,
   })),
 );
 
 const BrandsPage = lazy(() =>
-  import('@/features/Inventario/brands').then((module) => ({
+  import('@/features/inventory/brands').then((module) => ({
     default: module.BrandsPage,
   })),
 );
 
 const BrandDetailPage = lazy(() =>
-  import('@/features/Inventario/brands').then((module) => ({
+  import('@/features/inventory/brands').then((module) => ({
     default: module.BrandDetailPage,
   })),
 );
@@ -68,7 +68,7 @@ const ProductionOrderDetailPage = lazy(
 
 const SupplyEntryDetailPage = lazy(
   () =>
-    import("@/features/Inventario/supply-entry/pages/SupplyEntryDetailPage"),
+    import("@/features/inventory/supply-entry/pages/SupplyEntryDetailPage"),
 );
 
 // BOM pages

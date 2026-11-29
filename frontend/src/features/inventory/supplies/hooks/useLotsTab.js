@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { useEntityDetailOptional } from "@/components/shared/DetailPage/EntityDetailContext"
+import { useEntityDetailOptional } from "@/components/shared/detail-page/EntityDetailContext"
 import { useLots } from "./useLots"
 
 export const LOTS_STATUS_OPTIONS = [

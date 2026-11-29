@@ -1,4 +1,4 @@
-import { EntityDetailPage } from "@/components/shared/DetailPage/EntityDetailPage"
+import { EntityDetailPage } from "@/components/shared/detail-page/EntityDetailPage"
 
 import { PackagingSupplyDetailSidebar } from "../components/PackagingSupplyDetailSidebar"
 import { PackagingSupplyDetailTabs } from "../components/PackagingSupplyDetailTabs"

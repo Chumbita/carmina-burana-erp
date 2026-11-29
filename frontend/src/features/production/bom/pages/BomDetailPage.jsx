@@ -1,4 +1,4 @@
-import { EntityDetailPage } from "@/components/shared/DetailPage/EntityDetailPage"
+import { EntityDetailPage } from "@/components/shared/detail-page/EntityDetailPage"
 
 import { BomAuditLogHistory } from "../components/BomAuditLogHistory"
 import { BomDetailContent } from "../components/BomDetailContent"

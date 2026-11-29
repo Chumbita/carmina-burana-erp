@@ -1,7 +1,7 @@
 import { PackageIcon } from "lucide-react"
 
 import { Badge } from "@/components/ui/Badge"
-import { EntityDetailPage } from "@/components/shared/DetailPage/EntityDetailPage"
+import { EntityDetailPage } from "@/components/shared/detail-page/EntityDetailPage"
 import { formatDecimal } from "@/lib/utils/formatters"
 
 import { estadoStyles } from "../utils/stockStyles"

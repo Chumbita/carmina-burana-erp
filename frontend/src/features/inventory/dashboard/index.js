@@ -1,4 +1,4 @@
-// API pública del feature Inventario/dashboard.
+// API pública del feature inventory/dashboard.
 // El resto de la app debe consumir este barrel en lugar de rutas profundas.
 // Las páginas se siguen importando de forma granular desde el router
 // (`./pages/<Page>`) para preservar el code-splitting por página.

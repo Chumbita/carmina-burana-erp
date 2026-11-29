@@ -1,7 +1,7 @@
 import { useParams } from 'react-router-dom'
 
 import { AuditLogHistory } from '@/components/shared/AuditLogHistory'
-import { EntityDetailPage } from '@/components/shared/DetailPage/EntityDetailPage'
+import { EntityDetailPage } from '@/components/shared/detail-page/EntityDetailPage'
 import { BrandForm } from '../components/BrandForm'
 import { DeleteBrandDialog } from '../components/DeleteBrandDialog'
 import { emptyBrand } from '../dto/brand.dto'

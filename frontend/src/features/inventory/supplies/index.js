@@ -1,4 +1,4 @@
-// API pública del feature gestion_insumos.
+// API pública del feature supplies.
 // El resto de la app debe consumir este barrel en lugar de rutas profundas.
 // Las páginas se siguen importando de forma granular desde el router
 // (`./pages/<Page>`) para preservar el code-splitting por página.

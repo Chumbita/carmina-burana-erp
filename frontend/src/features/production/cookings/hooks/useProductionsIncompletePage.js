@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { productionService } from "../services/productionService"
 import { useNotification } from "@/components/shared/notifications/useNotification"
-import { useLocationNotification } from "@/features/Inventario/gestion_insumos"
+import { useLocationNotification } from "@/features/inventory/supplies"
 
 const PAGE_SIZE = 20
 
