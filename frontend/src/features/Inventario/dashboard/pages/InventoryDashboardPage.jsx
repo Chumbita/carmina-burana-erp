@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/Button"
 import { Card, CardContent } from "@/components/ui/Card"
 
 import { CategoryStockChart } from "../components/CategoryStockChart"
-import { TableCard } from "../components/DashboardCards"
+import { TableCard } from "../components/TableCard"
 import { InventoryDashboardShell } from "../components/InventoryDashboardShell"
 import { InventoryKpiCards } from "../components/InventoryKpiCards"
 import { StockStatusChart } from "../components/StockStatusChart"

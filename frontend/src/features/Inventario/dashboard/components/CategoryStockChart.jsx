@@ -1,5 +1,5 @@
 import { formatDecimal } from "@/lib/utils/formatters"
-import { ChartCard } from "./DashboardCards"
+import { ChartCard } from "./ChartCard"
 
 /**
  * Stock total por categoría de insumo.

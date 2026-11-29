@@ -19,17 +19,3 @@ export function ChartCard({ title, empty, children }) {
     </Card>
   )
 }
-
-/**
- * Tarjeta contenedora de una tabla de datos.
- */
-export function TableCard({ title, children }) {
-  return (
-    <Card className="overflow-hidden rounded-lg">
-      <CardHeader>
-        <CardTitle className="text-base">{title}</CardTitle>
-      </CardHeader>
-      <CardContent className="overflow-x-auto px-0">{children}</CardContent>
-    </Card>
-  )
-}

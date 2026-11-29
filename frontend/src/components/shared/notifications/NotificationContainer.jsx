@@ -1,5 +1,5 @@
 import { useNotificationContext } from './NotificationContext'
-import { AlertIndicator } from './NotificationComponents'
+import { AlertIndicator } from './AlertIndicator'
 
 /**
  * NotificationContainer - Renderiza todas las notificaciones activas

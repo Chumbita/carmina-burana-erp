@@ -5,7 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 
 import { LoginSchema } from "../schemas/loginForm.schema";
 import { authService } from "../services/authService";
-import { useAuth } from "../context/authContext";
+import { useAuth } from "./useAuth";
 
 const DEFAULT_REDIRECT = "/dashboard";
 

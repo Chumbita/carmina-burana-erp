@@ -2,7 +2,7 @@ import { Cell, Label, Pie, PieChart } from "recharts"
 
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 import { CHART_CONFIG, STATUS_COLORS } from "../constants/inventoryDashboard.constants"
-import { ChartCard } from "./DashboardCards"
+import { ChartCard } from "./ChartCard"
 
 /**
  * Distribución de items por estado de stock (dona + leyenda).

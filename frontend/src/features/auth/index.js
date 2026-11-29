@@ -7,5 +7,5 @@ export { authService } from "./services/authService";
 export { LoginSchema } from "./schemas/loginForm.schema";
 
 // Sesión: hook y provider viven en el feature.
-export { useAuth } from "./context/authContext";
+export { useAuth } from "./hooks/useAuth";
 export { AuthProvider } from "./providers/AuthProvider";
