@@ -8,9 +8,6 @@ export { default as SuppliesPage } from './pages/SuppliesPage'
 export { default as SupplyDetailPage } from './pages/SupplyDetailPage'
 export { default as PackagingSupplyDetailPage } from './pages/PackagingSupplyDetailPage'
 
-// Componentes reutilizables por otros features
-export { Pagination } from './components/Pagination'
-
 // Hooks de dominio consumidos fuera del feature
 export { useSupplies } from './hooks/useSupplies'
 export { useBrands } from './hooks/useBrands'
