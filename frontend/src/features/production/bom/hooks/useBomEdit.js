@@ -3,7 +3,7 @@ import { useForm, useFieldArray } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { createBomSchema } from '../schemas/bom.schema'
 import { useItems } from '@/hooks/useItems'
-import { bomService } from '../services/bomService'
+import { bomService } from "@/lib/api/bomService"
 import {
   DEFAULT_BOM_LINE,
   buildBomPayload,

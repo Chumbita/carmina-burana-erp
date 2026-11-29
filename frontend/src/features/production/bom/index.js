@@ -11,7 +11,7 @@ export { default as BomDetailPage } from "./pages/BomDetailPage"
 export { BomAuditLogHistory } from "./components/BomAuditLogHistory"
 
 // Servicios
-export { bomService } from "./services/bomService"
+export { bomService } from "@/lib/api/bomService"
 
 // Transformaciones de dominio
 export { buildBomPayload, toBomEditFormValues } from "./dto/bom.dto"

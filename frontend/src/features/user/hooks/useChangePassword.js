@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { userService } from "../services/userService";
+import { userService } from "@/lib/api/userService";
 import { buildChangePasswordPayload } from "../dto/user.dto";
 
 /**

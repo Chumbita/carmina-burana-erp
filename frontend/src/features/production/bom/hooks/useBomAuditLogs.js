@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { auditLogService } from "@/lib/api/auditLogService";
-import privateClient from "@/lib/api/privateClient";
+import { userService } from "@/lib/api/userService";
 import { enrichBomAuditLogs } from "../dto/bomAuditLog.dto";
 
 const PAGE_SIZE = 10;
@@ -24,10 +24,9 @@ export function useBomAuditLogs(parentItemId) {
 
   // Fetch user names for display (falls back to user_id if endpoint unavailable)
   useEffect(() => {
-    privateClient
-      .get("/user")
-      .then((res) => {
-        const users = Array.isArray(res.data) ? res.data : res.data?.data || [];
+    userService
+      .getAll()
+      .then((users) => {
         const map = {};
         users.forEach((u) => {
           map[u.id] = u.name || u.email || `Usuario ${u.id}`;
@@ -62,7 +61,7 @@ export function useBomAuditLogs(parentItemId) {
     }
 
     load();
-  }, [parentItemId, page, refreshKey]);
+  }, [parentItemId, page, refreshKey, userMap]);
 
   const refetch = useCallback(() => {
     setPage(1);

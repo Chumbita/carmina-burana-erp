@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react"
-import { bomService } from "../services/bomService"
+import { bomService } from "@/lib/api/bomService"
 import { useNotification } from "@/components/shared/notifications/useNotification"
 
 const PAGE_SIZE = 20

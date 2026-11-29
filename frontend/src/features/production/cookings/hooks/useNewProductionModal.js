@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 
-import { bomService } from "../services/bomService"
+import { bomService } from "@/lib/api/bomService"
 import { resolveMissingIngredientsError } from "../dto/production.dto"
 
 /**

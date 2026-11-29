@@ -9,6 +9,7 @@ export const ENDPOINTS = {
     },
     // User
     USER: {
+        GET_ALL: '/user',
         CHANGE_PASSWORD: '/user/change-password'
     },
     // Supply Entries

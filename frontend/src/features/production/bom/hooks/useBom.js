@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import { bomService } from "../services/bomService"
+import { bomService } from "@/lib/api/bomService"
 
 export function useBom(id) {
   const [bom, setBom] = useState(null)

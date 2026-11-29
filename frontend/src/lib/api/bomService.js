@@ -2,6 +2,7 @@ import { ENDPOINTS } from "@/lib/api/endpoints"
 import privateClient from "@/lib/api/privateClient"
 
 export const bomService = {
+  // Fórmulas (BOM)
   create: async (data) => {
     const response = await privateClient.post(ENDPOINTS.BOM.CREATE, data)
     return response.data
@@ -16,8 +17,14 @@ export const bomService = {
     return response.data
   },
 
-  getById: async(id) => {
+  getById: async (id) => {
     const response = await privateClient.get(ENDPOINTS.BOM.GET_BY_ID(id))
     return response.data
-  }
+  },
+
+  // Receta (BOM) activa de un ítem manufacturable
+  getItemBom: async (itemId) => {
+    const response = await privateClient.get(ENDPOINTS.ITEMS.GET_ITEM_BOM(itemId))
+    return response.data
+  },
 }
