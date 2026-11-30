@@ -1,34 +1,35 @@
-import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+
 import { userService } from "@/lib/api/userService";
 import { buildChangePasswordPayload } from "../dto/user.dto";
 
 /**
  * useChangePassword - Mutación de cambio de contraseña.
  * Expone estado de carga, error y éxito; no lanza hacia el componente.
+ *
+ * `changePassword` conserva la firma previa `(currentPassword, newPassword)` y
+ * resuelve `null` en error, para que el formulario no tenga que capturar.
  */
 export function useChangePassword() {
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
-  const [success, setSuccess] = useState(false);
+  const mutation = useMutation({
+    mutationFn: ({ currentPassword, newPassword }) =>
+      userService.changePassword(
+        buildChangePasswordPayload(currentPassword, newPassword),
+      ),
+  });
 
-  const changePassword = async (current_password, new_password) => {
-    setLoading(true);
-    setError(null);
-    setSuccess(false);
-
-    const payload = buildChangePasswordPayload(current_password, new_password);
-
+  const changePassword = async (currentPassword, newPassword) => {
     try {
-      const response = await userService.changePassword(payload);
-      setSuccess(true);
-      return response;
-    } catch (err) {
-      setError(err.message);
+      return await mutation.mutateAsync({ currentPassword, newPassword });
+    } catch {
       return null;
-    } finally {
-      setLoading(false);
     }
   };
 
-  return { changePassword, loading, error, success };
+  return {
+    changePassword,
+    loading: mutation.isPending,
+    error: mutation.isError ? mutation.error.message : null,
+    success: mutation.isSuccess,
+  };
 }

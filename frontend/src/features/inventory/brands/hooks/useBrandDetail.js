@@ -1,70 +1,79 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 
 import { useNotification } from '@/components/shared/notifications/useNotification'
 import { cleanBrand } from '../dto/brand.dto'
 import { brandService } from '@/lib/api/brandService'
+import { queryKeys } from '@/lib/query-keys'
 
 export function useBrandDetail(brandId) {
   const navigate = useNavigate()
   const notify = useNotification()
-  const [brand, setBrand] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState(null)
+  const queryClient = useQueryClient()
   const [auditRefreshKey, setAuditRefreshKey] = useState(0)
+  const notifiedErrorRef = useRef(null)
 
-  const loadBrand = useCallback(async () => {
-    try {
-      setLoading(true)
-      setError(null)
-      setBrand(await brandService.getById(brandId))
-    } catch (err) {
-      setError(err)
-      notify.error(err.response?.data?.detail || 'Error al cargar marca')
-    } finally {
-      setLoading(false)
-    }
-  }, [brandId, notify])
+  const brandQuery = useQuery({
+    queryKey: queryKeys.brands.detail(brandId),
+    queryFn: () => brandService.getById(brandId),
+    enabled: Boolean(brandId),
+    // El formulario de detalle se sincroniza con el objeto de la query: evitar
+    // refetch en foco (que cambia la identidad del objeto) para no pisar
+    // ediciones en curso. Se refresca tras cada mutación.
+    refetchOnWindowFocus: false,
+  })
 
+  // El error de carga se notifica una sola vez por error observado.
   useEffect(() => {
-    loadBrand()
-  }, [loadBrand])
+    const error = brandQuery.error
+    if (!error || error === notifiedErrorRef.current) return
+    notifiedErrorRef.current = error
+    notify.error(error.response?.data?.detail || 'Error al cargar marca')
+  }, [brandQuery.error, notify])
+
+  const updateBrand = useMutation({
+    mutationFn: (data) => brandService.update(brandId, cleanBrand(data)),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(queryKeys.brands.detail(brandId), updated)
+      queryClient.invalidateQueries({ queryKey: queryKeys.brands.all })
+      setAuditRefreshKey((current) => current + 1)
+      notify.success('Marca actualizada correctamente')
+    },
+  })
+
+  const removeBrand = useMutation({
+    mutationFn: () => brandService.delete(brandId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.brands.all })
+      notify.success('Marca eliminada correctamente')
+      navigate('/inventario/marcas')
+    },
+  })
 
   async function saveBrand(data) {
     try {
-      setSaving(true)
-      const updated = await brandService.update(brandId, cleanBrand(data))
-      setBrand(updated)
-      setAuditRefreshKey((current) => current + 1)
-      notify.success('Marca actualizada correctamente')
+      await updateBrand.mutateAsync(data)
     } catch (err) {
       notify.error(err.response?.data?.detail || 'Error al guardar marca')
-    } finally {
-      setSaving(false)
     }
   }
 
   async function deleteBrand() {
     try {
-      setSaving(true)
-      await brandService.delete(brandId)
-      notify.success('Marca eliminada correctamente')
-      navigate('/inventario/marcas')
+      await removeBrand.mutateAsync()
     } catch (err) {
       notify.error(err.response?.data?.detail || 'Error al eliminar marca')
-    } finally {
-      setSaving(false)
     }
   }
 
   return {
     auditRefreshKey,
-    brand,
+    brand: brandQuery.data ?? null,
     deleteBrand,
-    error,
-    loading,
+    error: brandQuery.error ?? null,
+    loading: brandQuery.isPending,
     saveBrand,
-    saving,
+    saving: updateBrand.isPending || removeBrand.isPending,
   }
 }

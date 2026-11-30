@@ -1,55 +1,62 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { useNotification } from '@/components/shared/notifications/useNotification'
 import { cleanSupplier } from '../dto/supplier.dto'
 import { supplierService } from '@/lib/api/supplierService'
+import { queryKeys } from '@/lib/query-keys'
 
 const PAGE_SIZE = 20
 const DEFAULT_STATUS = 'ACTIVE'
 
 export function useSuppliersPage() {
   const notify = useNotification()
-  const [data, setData] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
+  const queryClient = useQueryClient()
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState(DEFAULT_STATUS)
   const [page, setPage] = useState(1)
-  const [totalItems, setTotalItems] = useState(0)
-  const [totalPages, setTotalPages] = useState(0)
-  const [refreshKey, setRefreshKey] = useState(0)
   const [openForm, setOpenForm] = useState(false)
   const [editingSupplier, setEditingSupplier] = useState(null)
+  const notifiedErrorRef = useRef(null)
 
   useEffect(() => {
     const t = setTimeout(() => setDebouncedSearch(search.trim()), 350)
     return () => clearTimeout(t)
   }, [search])
 
-  const fetchSuppliers = useCallback(async () => {
-    try {
-      setLoading(true)
-      const res = await supplierService.getAll({
+  const queryTerm = debouncedSearch || undefined
+
+  const suppliersQuery = useQuery({
+    queryKey: queryKeys.suppliers.list({ page, q: queryTerm ?? null, status: statusFilter }),
+    queryFn: () =>
+      supplierService.getAll({
         page,
         pageSize: PAGE_SIZE,
-        q: debouncedSearch || undefined,
+        q: queryTerm,
         status: statusFilter,
-      })
-      setData(res.data || [])
-      setTotalItems(res.pagination?.total_items ?? 0)
-      setTotalPages(res.pagination?.total_pages ?? 0)
-    } catch (error) {
-      notify.error(error.response?.data?.detail || 'Error al cargar proveedores')
-      setData([])
-    } finally {
-      setLoading(false)
-    }
-  }, [page, debouncedSearch, statusFilter, notify])
+      }),
+  })
 
+  // El error de listado se notifica una sola vez por error observado.
   useEffect(() => {
-    fetchSuppliers()
-  }, [fetchSuppliers, refreshKey])
+    const error = suppliersQuery.error
+    if (!error || error === notifiedErrorRef.current) return
+    notifiedErrorRef.current = error
+    notify.error(error.response?.data?.detail || 'Error al cargar proveedores')
+  }, [suppliersQuery.error, notify])
+
+  const saveSupplierMutation = useMutation({
+    mutationFn: ({ id, payload }) =>
+      id ? supplierService.update(id, payload) : supplierService.create(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.suppliers.all })
+    },
+  })
+
+  const data = suppliersQuery.data?.data ?? []
+  const totalItems = suppliersQuery.data?.pagination?.total_items ?? 0
+  const totalPages = suppliersQuery.data?.pagination?.total_pages ?? 0
 
   const changePage = useCallback((next) => setPage(next), [])
 
@@ -71,8 +78,8 @@ export function useSuppliersPage() {
 
   const refresh = useCallback(() => {
     setPage(1)
-    setRefreshKey((k) => k + 1)
-  }, [])
+    queryClient.invalidateQueries({ queryKey: queryKeys.suppliers.all })
+  }, [queryClient])
 
   const hasActiveFilters = Boolean(search.trim() || statusFilter !== DEFAULT_STATUS)
   const hasRecords = hasActiveFilters ? true : totalItems > 0 || data.length > 0
@@ -84,21 +91,19 @@ export function useSuppliersPage() {
 
   async function saveSupplier(formData) {
     try {
-      setSaving(true)
-      const payload = cleanSupplier(formData)
-      if (editingSupplier) {
-        await supplierService.update(editingSupplier.id, payload)
-        notify.success('Proveedor actualizado correctamente')
-      } else {
-        await supplierService.create(payload)
-        notify.success('Proveedor creado correctamente')
-      }
+      await saveSupplierMutation.mutateAsync({
+        id: editingSupplier?.id,
+        payload: cleanSupplier(formData),
+      })
+      notify.success(
+        editingSupplier
+          ? 'Proveedor actualizado correctamente'
+          : 'Proveedor creado correctamente'
+      )
       setOpenForm(false)
       refresh()
     } catch (error) {
       notify.error(error.response?.data?.detail || 'Error al guardar proveedor')
-    } finally {
-      setSaving(false)
     }
   }
 
@@ -107,11 +112,11 @@ export function useSuppliersPage() {
     editingSupplier,
     hasActiveFilters,
     hasRecords,
-    loading,
+    loading: suppliersQuery.isPending,
     openForm,
     page,
     pageSize: PAGE_SIZE,
-    saving,
+    saving: saveSupplierMutation.isPending,
     search,
     statusFilter,
     totalItems,

@@ -1,44 +1,44 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { useNotification } from '@/components/shared/notifications/useNotification'
 import { cleanBrand } from '../dto/brand.dto'
 import { brandService } from '@/lib/api/brandService'
+import { queryKeys } from '@/lib/query-keys'
 
 const PAGE_SIZE = 20
+const EMPTY_BRANDS = []
 
 export function useBrandsPage() {
   const notify = useNotification()
-  const [brands, setBrands] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
-  const [search, setSearch] = useState('')
+  const queryClient = useQueryClient()
+  const [searchTerm, setSearchTerm] = useState('')
   const [openForm, setOpenForm] = useState(false)
   const [page, setPage] = useState(1)
 
-  async function loadBrands() {
-    try {
-      setLoading(true)
-      setBrands(await brandService.getAll())
-    } catch (error) {
-      notify.error(error.response?.data?.detail || 'Error al cargar marcas')
-    } finally {
-      setLoading(false)
-    }
-  }
+  const brandsQuery = useQuery({
+    queryKey: queryKeys.brands.lists(),
+    queryFn: () => brandService.getAll(),
+  })
 
-  useEffect(() => {
-    loadBrands()
-  }, [])
+  const createBrand = useMutation({
+    mutationFn: (data) => brandService.create(cleanBrand(data)),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.brands.all })
+    },
+  })
+
+  const brands = useMemo(() => brandsQuery.data ?? EMPTY_BRANDS, [brandsQuery.data])
 
   const filteredBrands = useMemo(() => {
-    const term = search.trim().toLowerCase()
+    const term = searchTerm.trim().toLowerCase()
     return brands
       .filter((brand) => {
         const matchesSearch = !term || brand.name.toLowerCase().includes(term)
         return matchesSearch
       })
       .sort((a, b) => a.id - b.id)
-  }, [brands, search])
+  }, [brands, searchTerm])
 
   const totalItems = filteredBrands.length
   const totalPages = Math.ceil(totalItems / PAGE_SIZE)
@@ -50,33 +50,35 @@ export function useBrandsPage() {
 
   const changePage = useCallback((next) => setPage(next), [])
 
-  const clearFilters = useCallback(() => setSearch(''), [])
-
-  useEffect(() => {
+  // Reemplaza el efecto `setPage(1)` que reaccionaba a la búsqueda: el
+  // reinicio de página ocurre en el mismo evento que cambia el filtro.
+  const setSearch = useCallback((value) => {
+    setSearchTerm(value)
     setPage(1)
-  }, [search])
+  }, [])
+
+  const clearFilters = useCallback(() => {
+    setSearchTerm('')
+    setPage(1)
+  }, [])
 
   async function saveBrand(data) {
     try {
-      setSaving(true)
-      await brandService.create(cleanBrand(data))
+      await createBrand.mutateAsync(data)
       notify.success('Marca creada correctamente')
       setOpenForm(false)
-      await loadBrands()
     } catch (error) {
       notify.error(error.response?.data?.detail || 'Error al guardar marca')
-    } finally {
-      setSaving(false)
     }
   }
 
   return {
     brands: paginatedBrands,
     hasBrands: brands.length > 0,
-    loading,
+    loading: brandsQuery.isPending,
     openForm,
-    saving,
-    search,
+    saving: createBrand.isPending,
+    search: searchTerm,
     page,
     pageSize: PAGE_SIZE,
     totalItems,
