@@ -1,5 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useRef, useState } from "react"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+
 import { supplyService } from "../services/supplyService"
+import { queryKeys } from "@/lib/query-keys"
 import { useNotification } from "@/components/shared/notifications/useNotification"
 import { useLocationNotification } from "./useLocationNotification"
 import { useSupplyFilters } from "./useSupplyFilters"
@@ -15,45 +18,26 @@ const PAGE_SIZE = 20
 export function useSuppliesPage() {
   const notify = useNotification()
   useLocationNotification(notify)
+  const queryClient = useQueryClient()
 
-  const [data, setData] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
   const [page, setPage] = useState(1)
-  const [totalItems, setTotalItems] = useState(0)
-  const [totalPages, setTotalPages] = useState(0)
-  const [refreshKey, setRefreshKey] = useState(0)
   const [openModal, setOpenModal] = useState(false)
   const tableRef = useRef(null)
 
   const filters = useSupplyFilters()
-  const { query } = filters
+  const { query: filterParams } = filters
 
-  const fetchSupplies = useCallback(async () => {
-    try {
-      setLoading(true)
-      setError(null)
-      const res = await supplyService.getAll({ page, pageSize: PAGE_SIZE, ...query })
-      setData(res.data || [])
-      setTotalItems(res.pagination?.total_items ?? 0)
-      setTotalPages(res.pagination?.total_pages ?? 0)
-    } catch (err) {
-      setError(err)
-      setData([])
-    } finally {
-      setLoading(false)
-    }
-  }, [page, query])
+  const listParams = { page, pageSize: PAGE_SIZE, ...filterParams }
 
-  // fetch principal + refreshKey para forzar recarga post-create
-  useEffect(() => {
-    fetchSupplies()
-  }, [fetchSupplies, refreshKey])
+  const suppliesQuery = useQuery({
+    queryKey: queryKeys.supplies.list(listParams),
+    queryFn: () => supplyService.getAll(listParams),
+  })
 
   const refresh = useCallback(() => {
     setPage(1)
-    setRefreshKey((k) => k + 1)
-  }, [])
+    queryClient.invalidateQueries({ queryKey: queryKeys.supplies.all })
+  }, [queryClient])
 
   const changePage = useCallback((next) => setPage(next), [])
 
@@ -76,14 +60,16 @@ export function useSuppliesPage() {
     setPage(1)
   }
 
+  const data = suppliesQuery.data
+
   return {
-    data,
-    loading,
-    error,
+    data: data?.data ?? [],
+    loading: suppliesQuery.isFetching,
+    error: suppliesQuery.error ?? null,
     page,
     pageSize: PAGE_SIZE,
-    totalItems,
-    totalPages,
+    totalItems: data?.pagination?.total_items ?? 0,
+    totalPages: data?.pagination?.total_pages ?? 0,
     changePage,
     refresh,
     filters,

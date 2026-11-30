@@ -40,6 +40,24 @@ export const queryKeys = {
 
   brands: createResourceKeys("brands"),
 
+  uoms: {
+    ...createResourceKeys("uoms"),
+    options: () => ["uoms", "options"],
+  },
+
+  // Registro de actividad por entidad (historial de auditoría).
+  auditLogs: {
+    all: ["audit-logs"],
+    entityHistory: (entityType, entityId) => ["audit-logs", "entity", entityType, entityId],
+    entity: (entityType, entityId, params) => [
+      "audit-logs",
+      "entity",
+      entityType,
+      entityId,
+      params ?? {},
+    ],
+  },
+
   suppliers: {
     ...createResourceKeys("suppliers"),
     options: () => ["suppliers", "options"],

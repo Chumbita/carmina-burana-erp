@@ -1,25 +1,23 @@
-import { useState, useEffect } from "react"
+import { useQuery } from "@tanstack/react-query"
+
 import { uomService } from "@/lib/api/uomService"
+import { queryKeys } from "@/lib/query-keys"
 
+const EMPTY_UOMS = []
+
+/**
+ * Unidades de medida para los selectores de insumos/envases.
+ * El cache y la deduplicación los gestiona TanStack Query.
+ */
 export function useUoms() {
-  const [uoms, setUoms] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
+  const uomsQuery = useQuery({
+    queryKey: queryKeys.uoms.options(),
+    queryFn: () => uomService.getOptions(),
+  })
 
-  useEffect(() => {
-    async function load() {
-      try {
-        const data = await uomService.getOptions()
-        setUoms(data)
-      } catch (err) {
-        setError(err)
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    load()
-  }, [])
-
-  return { uoms, loading, error }
+  return {
+    uoms: uomsQuery.data ?? EMPTY_UOMS,
+    loading: uomsQuery.isPending,
+    error: uomsQuery.error ?? null,
+  }
 }

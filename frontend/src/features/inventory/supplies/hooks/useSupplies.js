@@ -1,81 +1,74 @@
-import { useState, useEffect } from "react"
+import { useCallback } from "react"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+
 import { supplyService } from "../services/supplyService"
 import { packagingSupplyService } from "../services/packagingSupplyService"
 import { mapItemOptionsToSupplies } from "../dto/supply.dto"
+import { queryKeys } from "@/lib/query-keys"
 
+const EMPTY_SUPPLIES = []
+
+const selectSupplies = (options) => mapItemOptionsToSupplies(options)
+
+/**
+ * Catálogo de insumos/envases (opciones de ítem mapeadas al shape de la
+ * grilla). Comparte cache con `useItems` mediante `queryKeys.items.options()`
+ * y expone las mutaciones del feature, que invalidan el catálogo completo.
+ */
 export function useSupplies() {
-  const [supplies, setSupplies] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
+  const queryClient = useQueryClient()
 
-  async function getSupplies() {
-    try {
-      setLoading(true)
-      const options = await supplyService.getOptions()
-      setSupplies(mapItemOptionsToSupplies(options))
-    } catch (err) {
-      setError(err)
-    } finally {
-      setLoading(false)
-    }
-  }
+  const suppliesQuery = useQuery({
+    queryKey: queryKeys.items.options(),
+    queryFn: () => supplyService.getOptions(),
+    select: selectSupplies,
+  })
 
-  useEffect(() => {
-    getSupplies()
-  }, [])
+  const invalidateCatalog = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: queryKeys.supplies.all })
+    queryClient.invalidateQueries({ queryKey: queryKeys.items.all })
+  }, [queryClient])
 
-  async function createSupply(supplyData) {
-    try {
-      const newSupply = await supplyService.create(supplyData)
-      await getSupplies()
-      return newSupply
-    } catch (err) {
-      setError(err)
-      throw err
-    }
-  }
+  const createMutation = useMutation({
+    mutationFn: (supplyData) => supplyService.create(supplyData),
+    onSuccess: invalidateCatalog,
+  })
 
-  async function createPackagingSupply(packagingSupplyData) {
-    try {
-      const newPackagingSupply = await packagingSupplyService.create(packagingSupplyData)
-      await getSupplies()
-      return newPackagingSupply
-    } catch (err) {
-      setError(err)
-      throw err
-    }
-  }
+  const createPackagingMutation = useMutation({
+    mutationFn: (packagingSupplyData) => packagingSupplyService.create(packagingSupplyData),
+    onSuccess: invalidateCatalog,
+  })
 
-  async function updateSupply(id, data) {
-    try {
-      const updated = await supplyService.patch(id, data)
-      await getSupplies()
-      return updated
-    } catch (err) {
-      setError(err)
-      throw err
-    }
-  }
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }) => supplyService.patch(id, data),
+    onSuccess: (updated, { id }) => {
+      queryClient.setQueryData(queryKeys.supplies.detail(updated?.id ?? id), updated)
+      invalidateCatalog()
+    },
+  })
 
-  async function deleteSupply(id) {
-    try {
-      const result = await supplyService.delete(id)
-      await getSupplies()
-      return result
-    } catch (err) {
-      setError(err)
-      throw err
-    }
-  }
+  const deleteMutation = useMutation({
+    mutationFn: (id) => supplyService.delete(id),
+    onSuccess: invalidateCatalog,
+  })
+
+  // Mantiene la firma previa: recarga el catálogo de opciones.
+  const getSupplies = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: queryKeys.items.options() }),
+    [queryClient]
+  )
 
   return {
-    supplies,
-    loading,
-    error,
+    supplies: suppliesQuery.data ?? EMPTY_SUPPLIES,
+    loading: suppliesQuery.isPending,
+    error: suppliesQuery.error ?? null,
+    updating: updateMutation.isPending,
+    deleting: deleteMutation.isPending,
     getSupplies,
-    createSupply,
-    createPackagingSupply,
-    updateSupply,
-    deleteSupply,
+    createSupply: (supplyData) => createMutation.mutateAsync(supplyData),
+    createPackagingSupply: (packagingSupplyData) =>
+      createPackagingMutation.mutateAsync(packagingSupplyData),
+    updateSupply: (id, data) => updateMutation.mutateAsync({ id, data }),
+    deleteSupply: (id) => deleteMutation.mutateAsync(id),
   }
 }

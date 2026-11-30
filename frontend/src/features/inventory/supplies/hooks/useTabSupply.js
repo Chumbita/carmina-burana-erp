@@ -22,7 +22,7 @@ export function useTabSupply(insumo) {
   const { blocker } = useFormBlocker(formRef)
 
   const [openDeleteDialog, setOpenDeleteDialog] = useState(false)
-  const { updateSupply, deleteSupply, loading, supplies } = useSupplies()
+  const { updateSupply, deleteSupply, deleting, supplies } = useSupplies()
   const { loading: brandsLoading } = useBrands()
   const { loading: uomsLoading } = useUoms()
 
@@ -100,7 +100,7 @@ export function useTabSupply(insumo) {
     blocker,
     openDeleteDialog,
     setOpenDeleteDialog,
-    isDeleting: loading,
+    isDeleting: deleting,
     onSubmit,
     requestDelete,
     confirmDelete,
