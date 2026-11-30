@@ -1,82 +1,71 @@
-import { useState, useEffect, useCallback } from "react";
-import { auditLogService } from "@/lib/api/auditLogService";
-import { userService } from "@/lib/api/userService";
-import { enrichBomAuditLogs } from "../dto/bomAuditLog.dto";
+import { useCallback, useMemo, useState } from "react"
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query"
 
-const PAGE_SIZE = 10;
+import { auditLogService } from "@/lib/api/auditLogService"
+import { userService } from "@/lib/api/userService"
+import { queryKeys } from "@/lib/query-keys"
+import { enrichBomAuditLogs } from "../dto/bomAuditLog.dto"
+
+const PAGE_SIZE = 10
 
 /**
  * Hook para obtener logs de auditoría de un BOM, enriquecidos con
  * nombres de usuario y transformación de datos para display.
  *
+ * Cachea los nombres de usuario en `queryKeys.user.lists()` (compartido por
+ * toda la app) y el historial en `queryKeys.auditLogs.entity(...)`.
+ *
  * @param {number} parentItemId - ID del item padre (entity_id en audit_log)
  * @returns {object} auditLogs transformados, pagination, loading states
  */
 export function useBomAuditLogs(parentItemId) {
-  const [auditLogs, setAuditLogs] = useState([]);
-  const [page, setPage] = useState(1);
-  const [totalItems, setTotalItems] = useState(0);
-  const [totalPages, setTotalPages] = useState(0);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [refreshKey, setRefreshKey] = useState(0);
-  const [userMap, setUserMap] = useState({});
+  const [page, setPage] = useState(1)
+  const queryClient = useQueryClient()
 
-  // Fetch user names for display (falls back to user_id if endpoint unavailable)
-  useEffect(() => {
-    userService
-      .getAll()
-      .then((users) => {
-        const map = {};
-        users.forEach((u) => {
-          map[u.id] = u.name || u.email || `Usuario ${u.id}`;
-        });
-        setUserMap(map);
-      })
-      .catch(() => {});
-  }, []);
+  // Nombres de usuario para el display (si falla, se cae a "Usuario #id").
+  const usersQuery = useQuery({
+    queryKey: queryKeys.user.lists(),
+    queryFn: () => userService.getAll(),
+    retry: false,
+  })
 
-  useEffect(() => {
-    if (!parentItemId) return;
-
-    async function load() {
-      setIsLoading(true);
-      setError(null);
-      try {
-        const data = await auditLogService.getByEntity(
-          "bom",
-          parentItemId,
-          page,
-          PAGE_SIZE,
-        );
-        const logs = enrichBomAuditLogs(data.data || [], userMap);
-        setAuditLogs(logs);
-        setTotalItems(data.pagination.total_items);
-        setTotalPages(data.pagination.total_pages);
-      } catch (err) {
-        setError(err);
-      } finally {
-        setIsLoading(false);
-      }
+  const userMap = useMemo(() => {
+    const map = {}
+    for (const user of usersQuery.data ?? []) {
+      map[user.id] = user.name || user.email || `Usuario ${user.id}`
     }
+    return map
+  }, [usersQuery.data])
 
-    load();
-  }, [parentItemId, page, refreshKey, userMap]);
+  const auditLogsQuery = useQuery({
+    queryKey: queryKeys.auditLogs.entity("bom", parentItemId, { page }),
+    queryFn: () => auditLogService.getByEntity("bom", parentItemId, page, PAGE_SIZE),
+    enabled: Boolean(parentItemId),
+    placeholderData: keepPreviousData,
+  })
+
+  const data = auditLogsQuery.data
+  const auditLogs = useMemo(
+    () => enrichBomAuditLogs(data?.data ?? [], userMap),
+    [data, userMap],
+  )
 
   const refetch = useCallback(() => {
-    setPage(1);
-    setRefreshKey((k) => k + 1);
-  }, []);
+    setPage(1)
+    return queryClient.invalidateQueries({
+      queryKey: queryKeys.auditLogs.entityHistory("bom", parentItemId),
+    })
+  }, [queryClient, parentItemId])
 
   return {
     auditLogs,
-    isLoading,
-    error,
+    isLoading: auditLogsQuery.isFetching,
+    error: auditLogsQuery.error ?? null,
     page,
     pageSize: PAGE_SIZE,
-    totalItems,
-    totalPages,
+    totalItems: data?.pagination?.total_items ?? 0,
+    totalPages: data?.pagination?.total_pages ?? 0,
     changePage: setPage,
     refetch,
-  };
+  }
 }

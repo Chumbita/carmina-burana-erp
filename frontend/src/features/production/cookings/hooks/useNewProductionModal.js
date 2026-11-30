@@ -1,41 +1,31 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
+import { useQuery } from "@tanstack/react-query"
 
 import { bomService } from "@/lib/api/bomService"
+import { queryKeys } from "@/lib/query-keys"
+
 import { resolveMissingIngredientsError } from "../dto/production.dto"
 
 /**
- * Estado del modal de alta de producción: receta seleccionada, insumos
- * faltantes y bloqueo del submit.
+ * Estado del modal de alta de producción: receta seleccionada (cacheada por
+ * ítem en `queryKeys.items.bom(itemId)`), insumos faltantes y bloqueo del
+ * submit.
  */
 export function useNewProductionModal({ onSubmit, onClose }) {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [selectedItemId, setSelectedItemId] = useState(undefined)
-  const [selectedBom, setSelectedBom] = useState(null)
-  const [bomLoading, setBomLoading] = useState(false)
   const [missingIngredients, setMissingIngredients] = useState(null)
   const [submitBlocked, setSubmitBlocked] = useState(false)
 
-  useEffect(() => {
-    if (!selectedItemId) {
-      setSelectedBom(null)
-      return
-    }
+  const bomQuery = useQuery({
+    queryKey: queryKeys.items.bom(selectedItemId),
+    queryFn: () => bomService.getItemBom(selectedItemId),
+    enabled: Boolean(selectedItemId),
+    retry: false,
+  })
 
-    async function fetchBom() {
-      try {
-        setBomLoading(true)
-        const bomData = await bomService.getItemBom(selectedItemId)
-        setSelectedBom(bomData)
-      } catch (error) {
-        console.error(`Error al traer la BOM para el item ${selectedItemId}:`, error)
-        setSelectedBom(null)
-      } finally {
-        setBomLoading(false)
-      }
-    }
-
-    fetchBom()
-  }, [selectedItemId])
+  const selectedBom = selectedItemId ? bomQuery.data ?? null : null
+  const bomLoading = Boolean(selectedItemId) && bomQuery.isPending
 
   function clearBlockingState() {
     setMissingIngredients(null)
@@ -49,7 +39,6 @@ export function useNewProductionModal({ onSubmit, onClose }) {
 
   function handleClose() {
     setSelectedItemId(undefined)
-    setSelectedBom(null)
     clearBlockingState()
     onClose()
   }

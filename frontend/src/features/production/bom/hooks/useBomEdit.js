@@ -1,9 +1,11 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useForm, useFieldArray } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { createBomSchema } from '../schemas/bom.schema'
 import { useItems } from '@/hooks/useItems'
 import { bomService } from "@/lib/api/bomService"
+import { queryKeys } from '@/lib/query-keys'
 import {
   DEFAULT_BOM_LINE,
   buildBomPayload,
@@ -15,6 +17,7 @@ export function useBomEdit(bom) {
   const [error, setError] = useState(null)
   const newLinesRef = useRef(new Set())
   const [newLineVersion, setNewLineVersion] = useState(0)
+  const queryClient = useQueryClient()
   const { items, loading: itemsLoading } = useItems()
 
   const {
@@ -68,20 +71,30 @@ export function useBomEdit(bom) {
     [newLineVersion],
   )
 
+  // Guardar una edición crea una nueva versión de la fórmula: invalida el
+  // listado de BOMs (cambia la versión activa) y el catálogo de ítems.
+  const saveBom = useMutation({
+    mutationFn: (data) =>
+      bomService.create(buildBomPayload(data, { includeValidFrom: false })),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.boms.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.items.all }),
+      ]).catch(() => {}),
+  })
+
   const handleSave = useCallback(
     async (data) => {
       setError(null)
       try {
-        const response = await bomService.create(
-          buildBomPayload(data, { includeValidFrom: false }),
-        )
+        const response = await saveBom.mutateAsync(data)
         return { success: true, newId: response.id }
       } catch (err) {
         setError(extractBomErrorMessage(err))
         return { success: false }
       }
     },
-    [],
+    [saveBom],
   )
 
   return {

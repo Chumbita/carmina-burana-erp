@@ -1,7 +1,9 @@
-import { useState } from "react"
+import { useCallback, useState } from "react"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useParams } from "react-router-dom"
 
 import { useNotification } from "@/components/shared/notifications/useNotification"
+import { queryKeys } from "@/lib/query-keys"
 
 import { useProductionOrder } from "./useProductionOrder"
 import { productionService } from "../services/productionService"
@@ -11,11 +13,16 @@ import { resolveMissingIngredientsError } from "../dto/production.dto"
  * Estado y acciones de la página de detalle de una orden de producción.
  * La página queda como compositor de layout; la presentación vive en
  * `components/ProductionOrder*`.
+ *
+ * Las mutaciones (ejecutar, cancelar, descartar, reprogramar) invalidan
+ * producción, insumos e ítems: al completar una cocción se descuentan
+ * insumos y se da de alta stock terminado.
  */
 export function useProductionOrderDetailPage() {
   const { orderId } = useParams()
-  const { order, loading, error, refetch, updateOrder } = useProductionOrder(orderId)
+  const { order, loading, error, updateOrder } = useProductionOrder(orderId)
   const notify = useNotification()
+  const queryClient = useQueryClient()
 
   const [executeOpen, setExecuteOpen] = useState(false)
   const [cancelOpen, setCancelOpen] = useState(false)
@@ -53,6 +60,36 @@ export function useProductionOrderDetailPage() {
 
   const hasChanges = qtyValue !== initialQuantity || dateValue !== initialDate
 
+  const invalidateProductionCaches = useCallback(
+    () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.cookings.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.supplies.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.items.all }),
+      ]).catch(() => {}),
+    [queryClient],
+  )
+
+  const executeMutation = useMutation({
+    mutationFn: ({ id, payload }) => productionService.execute(id, payload),
+    onSuccess: invalidateProductionCaches,
+  })
+
+  const cancelMutation = useMutation({
+    mutationFn: (id) => productionService.cancel(id),
+    onSuccess: invalidateProductionCaches,
+  })
+
+  const discardMutation = useMutation({
+    mutationFn: ({ id, description }) => productionService.discard(id, { description }),
+    onSuccess: invalidateProductionCaches,
+  })
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }) => productionService.update(id, data),
+    onSuccess: invalidateProductionCaches,
+  })
+
   function handleQuantityChange(value) {
     setQtyValue(value)
     setMissingIngredients(null)
@@ -64,23 +101,20 @@ export function useProductionOrderDetailPage() {
   }
 
   async function handleExecute(target, payload) {
-    const result = await productionService.execute(target.id, payload)
+    const result = await executeMutation.mutateAsync({ id: target.id, payload })
     updateOrder({ status: result?.status || "DONE" })
-    await refetch({ silent: true })
     setAuditRefreshKey((key) => key + 1)
   }
 
   async function handleCancel(id) {
-    const result = await productionService.cancel(id)
+    const result = await cancelMutation.mutateAsync(id)
     updateOrder({ status: result?.status || "CANCELLED" })
-    await refetch({ silent: true })
     setAuditRefreshKey((key) => key + 1)
   }
 
   async function handleDiscard(id, description) {
-    await productionService.discard(id, { description: description?.trim() || undefined })
+    await discardMutation.mutateAsync({ id, description: description?.trim() || undefined })
     updateOrder({ status: "DISCARDED" })
-    await refetch({ silent: true })
     setAuditRefreshKey((key) => key + 1)
   }
 
@@ -97,11 +131,13 @@ export function useProductionOrderDetailPage() {
 
     setSavingEdit(true)
     try {
-      await productionService.update(order.id, {
-        planned_quantity: quantity,
-        schedule_date: dateValue,
+      await updateMutation.mutateAsync({
+        id: order.id,
+        data: {
+          planned_quantity: quantity,
+          schedule_date: dateValue,
+        },
       })
-      await refetch({ silent: true })
       setAuditRefreshKey((key) => key + 1)
       notify.success("Orden actualizada correctamente.")
     } catch (err) {
