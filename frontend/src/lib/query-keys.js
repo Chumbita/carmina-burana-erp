@@ -71,6 +71,12 @@ export const queryKeys = {
   // Entradas de insumo (ingresos de mercadería).
   supplyEntries: createResourceKeys("supply-entries"),
 
+  // Agregados analíticos del dashboard de inventario (KPIs y gráficas).
+  inventoryDashboard: {
+    ...createResourceKeys("inventory-dashboard"),
+    metrics: () => ["inventory-dashboard", "metrics"],
+  },
+
   boms: createResourceKeys("boms"),
 
   // Órdenes de producción ("cocinas").

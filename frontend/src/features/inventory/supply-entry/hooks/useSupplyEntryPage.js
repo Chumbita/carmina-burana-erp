@@ -1,18 +1,24 @@
-import { useState, useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+
 import { ITEMS_PER_PAGE } from '../constants/supplyEntry.constants'
 import { supplyEntryService } from '../services/supplyEntryService'
 import { buildSupplyEntryPayload } from '../dto/supplyEntry.dto'
 import { useNotification } from '@/components/shared/notifications/useNotification'
+import { queryKeys } from '@/lib/query-keys'
 
+/**
+ * Orquestador de la página de ingresos de insumos: listado paginado/filtrado
+ * server-side y alta de ingresos. El impacto en stock se refleja invalidando
+ * el catálogo de insumos e ítems junto con el propio módulo.
+ */
 export function useSupplyEntryPage() {
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
-  const [data, setData] = useState([])
+  const notify = useNotification()
+  const queryClient = useQueryClient()
+
   const [openModal, setOpenModal] = useState(false)
   const [selectedEntryId, setSelectedEntryId] = useState(null)
   const [showDetail, setShowDetail] = useState(false)
-
-  const notify = useNotification()
 
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
@@ -20,54 +26,63 @@ export function useSupplyEntryPage() {
   const [dateTo, setDateTo] = useState('')
   const [supplierFilter, setSupplierFilter] = useState('all')
   const [page, setPage] = useState(1)
-  const [totalItems, setTotalItems] = useState(0)
-  const [totalPages, setTotalPages] = useState(0)
-  const [hasEntries, setHasEntries] = useState(false)
-  const [refreshKey, setRefreshKey] = useState(0)
+  const notifiedErrorRef = useRef(null)
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search.trim()), 350)
     return () => clearTimeout(timer)
   }, [search])
 
-  const fetchEntries = useCallback(async () => {
-    try {
-      setLoading(true)
-      setError(null)
+  const supplierId = supplierFilter !== 'all' ? Number(supplierFilter) : undefined
 
-      const response = await supplyEntryService.getAll({
+  // Los filtros forman parte de la key; null evita colisiones entre
+  // combinaciones (undefined desaparece al serializar la key).
+  const listParams = {
+    page,
+    pageSize: ITEMS_PER_PAGE,
+    supplierId: supplierId ?? null,
+    dateFrom: dateFrom || null,
+    dateTo: dateTo || null,
+    q: debouncedSearch || null,
+  }
+
+  const entriesQuery = useQuery({
+    queryKey: queryKeys.supplyEntries.list(listParams),
+    queryFn: () =>
+      supplyEntryService.getAll({
         page,
         pageSize: ITEMS_PER_PAGE,
-        supplierId: supplierFilter !== 'all' ? Number(supplierFilter) : undefined,
+        supplierId,
         dateFrom,
         dateTo,
         q: debouncedSearch,
-      })
-      setData(response.data || [])
-      const total = response.pagination?.total_items ?? 0
-      setTotalItems(total)
-      setTotalPages(response.pagination?.total_pages ?? 0)
-      if (!debouncedSearch && !dateFrom && !dateTo && supplierFilter === 'all') {
-        setHasEntries(total > 0)
-      } else if (total > 0) {
-        setHasEntries(true)
-      }
-    } catch (err) {
-      setError(err.message || 'Error al cargar los datos')
-      setData([])
-    } finally {
-      setLoading(false)
-    }
-  }, [page, debouncedSearch, dateFrom, dateTo, supplierFilter])
+      }),
+    placeholderData: keepPreviousData,
+  })
 
+  // El error de listado se notifica una sola vez por error observado.
   useEffect(() => {
-    fetchEntries()
-  }, [fetchEntries, refreshKey])
+    const error = entriesQuery.error
+    if (!error || error === notifiedErrorRef.current) return
+    notifiedErrorRef.current = error
+    notify.error(error.response?.data?.detail || error.message || 'Error al cargar los datos')
+  }, [entriesQuery.error, notify])
+
+  const createMutation = useMutation({
+    mutationFn: (formData) => supplyEntryService.create(buildSupplyEntryPayload(formData)),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.supplyEntries.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.supplies.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.items.all })
+    },
+  })
 
   const refresh = useCallback(() => {
     setPage(1)
-    setRefreshKey(key => key + 1)
-  }, [])
+    queryClient.invalidateQueries({ queryKey: queryKeys.supplyEntries.all })
+  }, [queryClient])
+
+  const { mutateAsync: createSupplyEntry } = createMutation
 
   const changePage = useCallback(newPage => {
     setPage(newPage)
@@ -75,7 +90,7 @@ export function useSupplyEntryPage() {
 
   const handleCreateSupplyEntry = useCallback(async (formData) => {
     try {
-      const createdEntry = await supplyEntryService.create(buildSupplyEntryPayload(formData))
+      const createdEntry = await createSupplyEntry(formData)
 
       notify.success(`Abastecimiento ${createdEntry.document_number} registrado correctamente`)
       setOpenModal(false)
@@ -83,7 +98,7 @@ export function useSupplyEntryPage() {
     } catch (err) {
       notify.error(err.response?.data?.detail || 'Error al registrar el abastecimiento')
     }
-  }, [notify, refresh])
+  }, [createSupplyEntry, notify, refresh])
 
   const handleViewDetail = useCallback((entryId) => {
     setSelectedEntryId(entryId)
@@ -95,10 +110,17 @@ export function useSupplyEntryPage() {
     setSelectedEntryId(null)
   }, [])
 
+  const data = entriesQuery.data
+  const totalItems = data?.pagination?.total_items ?? 0
+  const totalPages = data?.pagination?.total_pages ?? 0
+  const hasActiveFilters = Boolean(
+    debouncedSearch || dateFrom || dateTo || supplierFilter !== 'all'
+  )
+
   return {
-    data,
-    loading,
-    error,
+    data: data?.data ?? [],
+    loading: entriesQuery.isFetching,
+    error: entriesQuery.error ?? null,
     search,
     dateFrom,
     dateTo,
@@ -106,7 +128,8 @@ export function useSupplyEntryPage() {
     page,
     totalItems,
     totalPages,
-    hasEntries,
+    // Con filtros activos el vacío es "sin resultados", no "sin registros".
+    hasEntries: hasActiveFilters || totalItems > 0,
     openModal,
     selectedEntryId,
     showDetail,

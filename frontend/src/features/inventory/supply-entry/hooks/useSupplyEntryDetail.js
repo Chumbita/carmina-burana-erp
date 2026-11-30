@@ -1,21 +1,30 @@
-import { useState, useCallback, useEffect, useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { supplyEntryService } from '../services/supplyEntryService'
 import { annulmentSchema } from '../schemas/supplyEntry.schema'
 import { normalizeEntry } from '../dto/supplyEntry.dto'
+import { queryKeys } from '@/lib/query-keys'
+
+const LOAD_ERROR_FALLBACK = 'Error al cargar el abastecimiento'
+const ANNUL_ERROR_FALLBACK = 'Error al anular el abastecimiento'
+
+function resolveErrorMessage(error, fallback) {
+  return error?.response?.data?.detail || error?.message || fallback
+}
 
 /**
- * Custom hook for managing supply entry detail logic
+ * Detalle de un ingreso de insumos: consulta del recurso y anulación.
+ * `refetchOnWindowFocus: false` evita refrescar por detrás del diálogo de
+ * anulación; la mutación invalida detalle, stock e ítems.
  * @param {string} entryId - ID of the entry to load
  */
 export function useSupplyEntryDetail(entryId) {
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
-  const [entry, setEntry] = useState(null)
+  const queryClient = useQueryClient()
   const [showAnnulDialog, setShowAnnulDialog] = useState(false)
-  const [annulling, setAnnulling] = useState(false)
+  const [annulError, setAnnulError] = useState(null)
 
   // Annulment form
   const {
@@ -30,24 +39,27 @@ export function useSupplyEntryDetail(entryId) {
     },
   })
 
-  // Load entry details
-  const loadEntryDetail = useCallback(async () => {
-    if (!entryId) return
+  const entryQuery = useQuery({
+    queryKey: queryKeys.supplyEntries.detail(entryId),
+    queryFn: () => supplyEntryService.getById(entryId),
+    enabled: Boolean(entryId),
+    refetchOnWindowFocus: false,
+    select: normalizeEntry,
+  })
 
-    try {
-      setLoading(true)
-      setError(null)
+  const annulMutation = useMutation({
+    mutationFn: (reason) => supplyEntryService.cancel(entryId, reason),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.supplyEntries.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.supplies.all })
+      queryClient.invalidateQueries({ queryKey: queryKeys.items.all })
+    },
+  })
 
-      const entryData = await supplyEntryService.getById(entryId)
+  const { mutateAsync: annulEntry } = annulMutation
+  const { refetch: refetchEntry } = entryQuery
 
-      setEntry(normalizeEntry(entryData))
-    } catch (err) {
-      console.error('Error loading entry detail:', err)
-      setError(err.response?.data?.detail || err.message || 'Error al cargar el abastecimiento')
-    } finally {
-      setLoading(false)
-    }
-  }, [entryId])
+  const entry = entryQuery.data ?? null
 
   // Check if annulment is allowed
   // Sin límite temporal: se puede anular mientras los lotes no hayan sido consumidos
@@ -61,26 +73,17 @@ export function useSupplyEntryDetail(entryId) {
   const handleAnnul = useCallback(async (data) => {
     if (!entryId) return
 
+    setAnnulError(null)
+
     try {
-      setAnnulling(true)
-      setError(null)
-
-      await supplyEntryService.cancel(entryId, data.reason)
-
-      // Reload data from backend to get updated state
-      const updatedEntry = await supplyEntryService.getById(entryId)
-      setEntry(normalizeEntry(updatedEntry))
-
+      await annulEntry(data.reason)
       setShowAnnulDialog(false)
       resetAnnulment()
     } catch (err) {
       console.error('Error annulling entry:', err)
-      const errorMessage = err.response?.data?.detail || err.message || 'Error al anular el abastecimiento'
-      setError(errorMessage)
-    } finally {
-      setAnnulling(false)
+      setAnnulError(resolveErrorMessage(err, ANNUL_ERROR_FALLBACK))
     }
-  }, [entryId, resetAnnulment])
+  }, [entryId, annulEntry, resetAnnulment])
 
   // Export functionality
   const handleExport = useCallback(() => {
@@ -99,18 +102,19 @@ export function useSupplyEntryDetail(entryId) {
     // TODO: Navigate to batch detail
   }, [])
 
-  // Initialize
-  useEffect(() => {
-    loadEntryDetail()
-  }, [loadEntryDetail])
+  const loadEntryDetail = useCallback(() => refetchEntry(), [refetchEntry])
+
+  const loadError = entryQuery.error
+    ? resolveErrorMessage(entryQuery.error, LOAD_ERROR_FALLBACK)
+    : null
 
   return {
     // State
-    loading,
-    error,
+    loading: Boolean(entryId) && entryQuery.isPending,
+    error: loadError ?? annulError,
     entry,
     showAnnulDialog,
-    annulling,
+    annulling: annulMutation.isPending,
 
     // Computed values
     canAnnul,

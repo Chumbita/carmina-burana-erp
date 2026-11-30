@@ -1,53 +1,42 @@
-import { useEffect, useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { useCallback } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { supplierService } from '@/lib/api/supplierService'
 import { queryKeys } from '@/lib/query-keys'
 
+const EMPTY_SUPPLIERS = []
+
+/**
+ * Catálogo de proveedores para los selectores del ingreso de insumos.
+ * Comparte cache con la feature `suppliers` mediante `queryKeys.suppliers.options()`;
+ * el alta rápida invalida el namespace completo para refrescar ambas vistas.
+ */
 export function useSuppliers() {
-  const [suppliers, setSuppliers] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
   const queryClient = useQueryClient()
 
-  async function getSuppliers() {
-    try {
-      setLoading(true)
-      setError(null)
-      const data = await supplierService.getOptions()
-      setSuppliers(data)
-      return data
-    } catch (err) {
-      setError(err)
-      throw err
-    } finally {
-      setLoading(false)
-    }
-  }
+  const suppliersQuery = useQuery({
+    queryKey: queryKeys.suppliers.options(),
+    queryFn: () => supplierService.getOptions(),
+  })
 
-  async function createSupplier(data) {
-    try {
-      const supplier = await supplierService.create(data)
-      // Mantener coherente el cache del catálogo de proveedores que gestiona
-      // TanStack Query en la feature `suppliers`.
+  const createMutation = useMutation({
+    mutationFn: (data) => supplierService.create(data),
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.suppliers.all })
-      await getSuppliers()
-      return supplier
-    } catch (err) {
-      setError(err)
-      throw err
-    }
-  }
+    },
+  })
 
-  useEffect(() => {
-    getSuppliers().catch(() => {})
-  }, [])
+  // Conserva la firma previa: recarga el catálogo de opciones.
+  const getSuppliers = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: queryKeys.suppliers.options() }),
+    [queryClient]
+  )
 
   return {
-    suppliers,
-    loading,
-    error,
+    suppliers: suppliersQuery.data ?? EMPTY_SUPPLIERS,
+    loading: suppliersQuery.isPending,
+    error: suppliersQuery.error ?? null,
     getSuppliers,
-    createSupplier,
+    createSupplier: (data) => createMutation.mutateAsync(data),
   }
 }
