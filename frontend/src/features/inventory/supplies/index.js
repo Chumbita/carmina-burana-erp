@@ -15,9 +15,5 @@ export { useUoms } from './hooks/useUoms'
 export { useSupplyValidation } from './hooks/useSupplyValidation'
 export { useLocationNotification } from './hooks/useLocationNotification'
 
-// Servicios
-export { supplyService } from './services/supplyService'
-export { packagingSupplyService } from './services/packagingSupplyService'
-
 // Utilidades de presentación compartidas
 export { estadoStyles } from './utils/stockStyles'

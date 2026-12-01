@@ -7,9 +7,6 @@
 export { default as ProductionPage } from "./pages/ProductionPage"
 export { default as ProductionOrderDetailPage } from "./pages/ProductionOrderDetailPage"
 
-// Servicios
-export { productionService } from "./services/productionService"
-
 // Transformaciones de dominio
 export {
   buildExecutePayload,

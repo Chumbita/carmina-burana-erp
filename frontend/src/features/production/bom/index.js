@@ -10,8 +10,5 @@ export { default as BomDetailPage } from "./pages/BomDetailPage"
 // Componentes reutilizables por otros features
 export { BomAuditLogHistory } from "./components/BomAuditLogHistory"
 
-// Servicios
-export { bomService } from "@/lib/api/bomService"
-
 // Transformaciones de dominio
 export { buildBomPayload, toBomEditFormValues } from "./dto/bom.dto"

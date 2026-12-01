@@ -19,9 +19,6 @@ export { useSupplyEntryDetail } from './hooks/useSupplyEntryDetail'
 export { useSupplyEntryForm } from './hooks/useSupplyEntryForm'
 export { useSuppliers } from './hooks/useSuppliers'
 
-// Servicios
-export { supplyEntryService } from './services/supplyEntryService'
-
 // DTOs y utilidades de presentación
 export {
   buildSupplyEntryPayload,

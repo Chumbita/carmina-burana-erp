@@ -4,7 +4,6 @@
 // (`./pages/<Page>`) para preservar el code-splitting por página.
 
 export { default as InventoryDashboardPage } from './pages/InventoryDashboardPage'
-export { inventoryDashboardService } from './services/inventoryDashboardService'
 export { useInventoryDashboard } from './hooks/useInventoryDashboard'
 export {
   EMPTY_INVENTORY_DASHBOARD,
