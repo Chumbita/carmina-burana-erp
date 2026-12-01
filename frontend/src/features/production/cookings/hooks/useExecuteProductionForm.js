@@ -1,4 +1,3 @@
-import { useEffect } from "react"
 import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 
@@ -9,10 +8,18 @@ import { buildExecutePayload, formatShortDate } from "../dto/production.dto"
 
 /**
  * Formulario de ejecución/completado de una orden de producción.
+ *
+ * El modal monta una instancia nueva por orden/apertura, por lo que los
+ * valores iniciales se derivan de `order` directamente en `defaultValues`.
  */
-export function useExecuteProductionForm({ open, order, onExecute, onClose }) {
+export function useExecuteProductionForm({ order, onExecute, onClose }) {
   const notify = useNotification()
   const schema = completeProductionSchema()
+
+  const isLata = (order?.item_name || "").toLowerCase().includes("lata")
+  const scheduledProductionDate = order?.schedule_date
+    ? order.schedule_date.split("T")[0]
+    : ""
 
   const {
     handleSubmit,
@@ -23,40 +30,26 @@ export function useExecuteProductionForm({ open, order, onExecute, onClose }) {
   } = useForm({
     resolver: zodResolver(schema),
     defaultValues: {
-      produced_quantity: 1,
-      lot_code: "",
-      production_date: "",
+      produced_quantity: Number(order?.planned_quantity || 1),
+      lot_code:
+        isLata && scheduledProductionDate ? formatShortDate(scheduledProductionDate) : "",
+      production_date: scheduledProductionDate,
       expiration_date: "",
-      unit_cost: "",
+      unit_cost: Number(order?.unit_cost ?? order?.estimated_unit_cost ?? 0),
     },
     mode: "onChange",
   })
 
-  // Sincroniza los datos de la orden con el formulario de Zod
-  useEffect(() => {
-    if (open && order) {
-      setValue("produced_quantity", Number(order.planned_quantity || 1))
-
-      const productionDate = order.schedule_date ? order.schedule_date.split("T")[0] : ""
-
-      setValue("production_date", productionDate)
-      setValue("lot_code", "")
-      setValue("expiration_date", "")
-      setValue("unit_cost", Number(order.unit_cost ?? order.estimated_unit_cost ?? 0))
-    }
-  }, [open, order, setValue])
-
-  // En latas el código de lote es la fecha de producción (autogenerado)
-  const isLata = (order?.item_name || "").toLowerCase().includes("lata")
+  // En latas el código de lote es la fecha de producción (autogenerado).
   const watchedProductionDate = useWatch({ control, name: "production_date" })
   const watchedExpirationDate = useWatch({ control, name: "expiration_date" })
   const completedDateOnly = watchedProductionDate?.split("T")[0] || ""
 
-  useEffect(() => {
-    if (isLata && watchedProductionDate) {
-      setValue("lot_code", formatShortDate(watchedProductionDate))
+  function handleProductionDateChange(value) {
+    if (isLata && value) {
+      setValue("lot_code", formatShortDate(value))
     }
-  }, [isLata, watchedProductionDate, setValue])
+  }
 
   const orderNumber = order?.row_number ?? order?.id
 
@@ -80,6 +73,7 @@ export function useExecuteProductionForm({ open, order, onExecute, onClose }) {
     watchedExpirationDate,
     completedDateOnly,
     orderNumber,
+    handleProductionDateChange,
     submitHandler: handleSubmit(handleCompleteSubmit),
   }
 }

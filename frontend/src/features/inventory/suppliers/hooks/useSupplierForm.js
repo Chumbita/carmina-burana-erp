@@ -1,16 +1,20 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PHONE_PATTERN = /^\d+$/
 
 export function useSupplierForm({ supplier, emptySupplier, open, onSubmit }) {
-  const [form, setForm] = useState(emptySupplier)
+  const [form, setForm] = useState(() => supplier || emptySupplier)
   const [error, setError] = useState('')
+  // Fuente del borrador actual: se compara en el render para reiniciar el
+  // formulario cuando cambia el proveedor o se abre/cierra el modal.
+  const [source, setSource] = useState({ supplier, open })
 
-  useEffect(() => {
+  if (source.supplier !== supplier || source.open !== open) {
+    setSource({ supplier, open })
     setForm(supplier || emptySupplier)
     setError('')
-  }, [emptySupplier, supplier, open])
+  }
 
   function setField(field, value) {
     setForm((current) => ({ ...current, [field]: value }))

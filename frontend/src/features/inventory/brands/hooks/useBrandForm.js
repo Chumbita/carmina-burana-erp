@@ -1,13 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 export function useBrandForm({ brand, emptyBrand, open, onSubmit }) {
-  const [form, setForm] = useState(emptyBrand)
+  const [form, setForm] = useState(() => brand || emptyBrand)
   const [error, setError] = useState('')
+  // Fuente del borrador actual: se compara en el render para reiniciar el
+  // formulario cuando cambia la marca o se abre/cierra el modal.
+  const [source, setSource] = useState({ brand, open })
 
-  useEffect(() => {
+  if (source.brand !== brand || source.open !== open) {
+    setSource({ brand, open })
     setForm(brand || emptyBrand)
     setError('')
-  }, [brand, emptyBrand, open])
+  }
 
   function setField(field, value) {
     setForm((current) => ({ ...current, [field]: value }))

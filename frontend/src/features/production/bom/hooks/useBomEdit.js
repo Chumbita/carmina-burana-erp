@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useForm, useFieldArray } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -15,10 +15,15 @@ import {
 
 export function useBomEdit(bom) {
   const [error, setError] = useState(null)
-  const newLinesRef = useRef(new Set())
-  const [newLineVersion, setNewLineVersion] = useState(0)
   const queryClient = useQueryClient()
   const { items, loading: itemsLoading } = useItems()
+
+  // Los valores del formulario se derivan de la fórmula: cuando cambia la
+  // entidad (carga inicial o nueva versión) RHF reinicia el formulario.
+  const formValues = useMemo(
+    () => (bom ? toBomEditFormValues(bom) : undefined),
+    [bom],
+  )
 
   const {
     handleSubmit,
@@ -28,6 +33,7 @@ export function useBomEdit(bom) {
     formState: { isDirty, isValid },
   } = useForm({
     resolver: zodResolver(createBomSchema),
+    values: formValues,
     mode: 'onChange',
   })
 
@@ -36,39 +42,24 @@ export function useBomEdit(bom) {
     name: 'lines',
   })
 
-  useEffect(() => {
-    if (bom) {
-      newLinesRef.current = new Set()
-      reset(toBomEditFormValues(bom))
-    }
-  }, [bom, reset])
-
   const handleAddLine = useCallback(() => {
-    append({ ...DEFAULT_BOM_LINE })
-    newLinesRef.current.add(fields.length)
-    setNewLineVersion((v) => v + 1)
-  }, [append, fields.length])
+    append({ ...DEFAULT_BOM_LINE, isNew: true })
+  }, [append])
 
   const handleRemoveLine = useCallback(
     (index) => {
       if (fields.length > 1) {
         remove(index)
-        const next = new Set()
-        for (const i of newLinesRef.current) {
-          if (i < index) next.add(i)
-          else if (i > index) next.add(i - 1)
-        }
-        newLinesRef.current = next
-        setNewLineVersion((v) => v + 1)
       }
     },
     [fields.length, remove],
   )
 
+  // Las líneas agregadas quedan marcadas en el propio valor de la línea; al
+  // reiniciarse el formulario las líneas de la fórmula no traen la marca.
   const isLineNew = useCallback(
-    (index) => newLinesRef.current.has(index),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [newLineVersion],
+    (index) => Boolean(fields[index]?.isNew),
+    [fields],
   )
 
   // Guardar una edición crea una nueva versión de la fórmula: invalida el

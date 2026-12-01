@@ -90,4 +90,7 @@ export const queryKeys = {
     ...createResourceKeys("user"),
     me: () => ["user", "me"],
   },
+
+  // Bandeja de notificaciones del usuario.
+  notifications: createResourceKeys("notifications"),
 };

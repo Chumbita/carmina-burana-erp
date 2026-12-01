@@ -14,6 +14,7 @@ export function ExecuteProductionFormFields({
   isLata,
   watchedExpirationDate,
   completedDateOnly,
+  onProductionDateChange,
 }) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -93,6 +94,10 @@ export function ExecuteProductionFormFields({
                 id={field.name}
                 type="datetime-local"
                 className="h-9 text-sm"
+                onChange={(event) => {
+                  field.onChange(event)
+                  onProductionDateChange?.(event.target.value)
+                }}
               />
             </Field>
           )}

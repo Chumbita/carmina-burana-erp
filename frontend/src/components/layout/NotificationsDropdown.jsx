@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 
 // Componentes shadcn
@@ -13,57 +14,67 @@ import { ScrollArea } from "@/components/ui/ScrollArea";
 // Iconoa
 import { Bell, X } from "lucide-react";
 import { notificationService } from "@/lib/api/notificationService";
+import { queryKeys } from "@/lib/query-keys";
+
+const NOTIFICATIONS_KEY = queryKeys.notifications.all;
 
 export default function NotificationsDropdown() {
-  const [notifications, setNotifications] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState("");
+  const queryClient = useQueryClient();
+  const [actionError, setActionError] = useState("");
 
-  const loadNotifications = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const data = await notificationService.getAll();
-      setNotifications(data);
-      setError("");
-    } catch {
-      setError("No se pudieron cargar las notificaciones");
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  const {
+    data: notifications = [],
+    isPending: isLoading,
+    error: queryError,
+    refetch,
+  } = useQuery({
+    queryKey: NOTIFICATIONS_KEY,
+    queryFn: notificationService.getAll,
+  });
 
-  useEffect(() => {
-    loadNotifications();
-  }, [loadNotifications]);
+  const error = actionError || (queryError ? "No se pudieron cargar las notificaciones" : "");
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   const markAsRead = async (key) => {
-    setNotifications(
-      (current) => current.map((n) => (n.key === key ? { ...n, read: true } : n))
+    setActionError("");
+    const previous = queryClient.getQueryData(NOTIFICATIONS_KEY);
+    queryClient.setQueryData(NOTIFICATIONS_KEY, (current = []) =>
+      current.map((n) => (n.key === key ? { ...n, read: true } : n))
     );
     try {
       await notificationService.markRead(key);
     } catch {
-      setError("No se pudo marcar la notificación");
+      queryClient.setQueryData(NOTIFICATIONS_KEY, previous);
+      setActionError("No se pudo marcar la notificación");
     }
   };
 
   const markAllAsRead = async () => {
-    setNotifications((current) => current.map((n) => ({ ...n, read: true })));
+    setActionError("");
+    const previous = queryClient.getQueryData(NOTIFICATIONS_KEY);
+    queryClient.setQueryData(NOTIFICATIONS_KEY, (current = []) =>
+      current.map((n) => ({ ...n, read: true }))
+    );
     try {
       await notificationService.markAllRead();
     } catch {
-      setError("No se pudieron marcar las notificaciones");
+      queryClient.setQueryData(NOTIFICATIONS_KEY, previous);
+      setActionError("No se pudieron marcar las notificaciones");
     }
   };
 
   const deleteNotification = async (key) => {
-    setNotifications((current) => current.filter((n) => n.key !== key));
+    setActionError("");
+    const previous = queryClient.getQueryData(NOTIFICATIONS_KEY);
+    queryClient.setQueryData(NOTIFICATIONS_KEY, (current = []) =>
+      current.filter((n) => n.key !== key)
+    );
     try {
       await notificationService.dismiss(key);
     } catch {
-      setError("No se pudo ocultar la notificación");
+      queryClient.setQueryData(NOTIFICATIONS_KEY, previous);
+      setActionError("No se pudo ocultar la notificación");
     }
   };
 
@@ -94,7 +105,7 @@ export default function NotificationsDropdown() {
   };
 
   return (
-    <DropdownMenu onOpenChange={(open) => open && loadNotifications()}>
+    <DropdownMenu onOpenChange={(open) => open && refetch()}>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" className="relative cursor-pointer">
           <Bell

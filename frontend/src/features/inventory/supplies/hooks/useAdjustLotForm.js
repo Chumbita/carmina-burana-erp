@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react"
+import { useMemo } from "react"
 import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 
@@ -7,8 +7,12 @@ import { useAdjustLot } from "./useAdjustLot"
 
 /**
  * Formulario de ajuste manual de stock de un lote.
+ *
+ * El borrador se inicializa con los valores del lote al montarse: el modal
+ * monta una instancia nueva por lote/apertura, así que no hace falta
+ * sincronizar en un efecto.
  */
-export function useAdjustLotForm({ open, onOpenChange, itemId, lot, onSuccess }) {
+export function useAdjustLotForm({ onOpenChange, itemId, lot, onSuccess }) {
   const currentQuantity = lot ? Number(lot.quantity) : 0
   const reservedQuantity = lot ? Number(lot.reserved_quantity ?? 0) : 0
 
@@ -20,7 +24,6 @@ export function useAdjustLotForm({ open, onOpenChange, itemId, lot, onSuccess })
   const {
     control,
     handleSubmit,
-    reset,
     formState: { isDirty, isValid },
   } = useForm({
     resolver: zodResolver(schema),
@@ -40,15 +43,6 @@ export function useAdjustLotForm({ open, onOpenChange, itemId, lot, onSuccess })
   const newQuantityWatch = useWatch({ control, name: "new_quantity" })
   const delta = lot ? Number(newQuantityWatch ?? 0) - currentQuantity : 0
   const isEditable = lot ? lot.status !== "depleted" && lot.status !== "expired" : true
-
-  useEffect(() => {
-    if (open && lot) {
-      reset({
-        new_quantity: currentQuantity,
-        reason: "",
-      })
-    }
-  }, [open, lot, currentQuantity, reset])
 
   async function submit(data) {
     if (!lot) return

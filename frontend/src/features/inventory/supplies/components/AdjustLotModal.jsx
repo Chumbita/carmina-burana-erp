@@ -12,9 +12,11 @@ import { AdjustLotFormFields } from "./AdjustLotFormFields"
 import { useAdjustLotForm } from "../hooks/useAdjustLotForm"
 
 /**
- * Modal de ajuste manual de stock de un lote.
+ * Cuerpo del modal: dueño del estado del formulario. Se monta dentro del
+ * `DialogContent` y se re-monta por lote/apertura, de modo que el borrador se
+ * inicializa desde el lote sin efectos de sincronización.
  */
-export function AdjustLotModal({ open, onOpenChange, itemId, lot, baseUomSymbol, onSuccess }) {
+function AdjustLotDialogBody({ onOpenChange, itemId, lot, baseUomSymbol, onSuccess }) {
   const {
     control,
     isDirty,
@@ -25,8 +27,55 @@ export function AdjustLotModal({ open, onOpenChange, itemId, lot, baseUomSymbol,
     currentQuantity,
     reservedQuantity,
     onSubmit,
-  } = useAdjustLotForm({ open, onOpenChange, itemId, lot, onSuccess })
+  } = useAdjustLotForm({ onOpenChange, itemId, lot, onSuccess })
 
+  return (
+    <form onSubmit={onSubmit} className="space-y-4">
+      <AdjustLotFormFields
+        control={control}
+        lot={lot}
+        baseUomSymbol={baseUomSymbol}
+        currentQuantity={currentQuantity}
+        reservedQuantity={reservedQuantity}
+        delta={delta}
+        isEditable={isEditable}
+      />
+
+      <DialogFooter>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="cursor-pointer"
+          onClick={() => onOpenChange(false)}
+          disabled={saving}
+        >
+          Cancelar
+        </Button>
+        <Button
+          type="submit"
+          size="sm"
+          className="cursor-pointer"
+          disabled={!isEditable || !isDirty || !isValid || saving}
+        >
+          {saving ? (
+            <>
+              <Spinner data-icon="inline-start" />
+              Guardando…
+            </>
+          ) : (
+            "Ajustar stock"
+          )}
+        </Button>
+      </DialogFooter>
+    </form>
+  )
+}
+
+/**
+ * Modal de ajuste manual de stock de un lote.
+ */
+export function AdjustLotModal({ open, onOpenChange, itemId, lot, baseUomSymbol, onSuccess }) {
   if (!lot) return null
 
   return (
@@ -36,45 +85,14 @@ export function AdjustLotModal({ open, onOpenChange, itemId, lot, baseUomSymbol,
           <DialogTitle>Ajustar stock de lote</DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={onSubmit} className="space-y-4">
-          <AdjustLotFormFields
-            control={control}
-            lot={lot}
-            baseUomSymbol={baseUomSymbol}
-            currentQuantity={currentQuantity}
-            reservedQuantity={reservedQuantity}
-            delta={delta}
-            isEditable={isEditable}
-          />
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="cursor-pointer"
-              onClick={() => onOpenChange(false)}
-              disabled={saving}
-            >
-              Cancelar
-            </Button>
-            <Button
-              type="submit"
-              size="sm"
-              className="cursor-pointer"
-              disabled={!isEditable || !isDirty || !isValid || saving}
-            >
-              {saving ? (
-                <>
-                  <Spinner data-icon="inline-start" />
-                  Guardando…
-                </>
-              ) : (
-                "Ajustar stock"
-              )}
-            </Button>
-          </DialogFooter>
-        </form>
+        <AdjustLotDialogBody
+          key={lot.id}
+          onOpenChange={onOpenChange}
+          itemId={itemId}
+          lot={lot}
+          baseUomSymbol={baseUomSymbol}
+          onSuccess={onSuccess}
+        />
       </DialogContent>
     </Dialog>
   )
