@@ -15,8 +15,8 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  useSidebar,
 } from "@/components/ui/Sidebar";
+import { useSidebar } from "@/components/ui/sidebarContext";
 
 // Iconos
 import {

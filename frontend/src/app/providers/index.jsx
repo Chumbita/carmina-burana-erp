@@ -2,7 +2,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { AuthProvider } from "@/features/auth";
-import { NotificationProvider } from "@/components/shared/notifications/NotificationContext";
+import { NotificationProvider } from "@/components/shared/notifications/NotificationProvider";
 import { NotificationContainer } from "@/components/shared/notifications/NotificationContainer";
 import { queryClient } from "@/lib/react-query";
 

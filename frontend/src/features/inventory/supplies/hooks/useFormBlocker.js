@@ -12,7 +12,7 @@ export function useFormBlocker(formRef) {
     window.addEventListener("beforeunload", handleBeforeUnload)
     return () =>
       window.removeEventListener("beforeunload", handleBeforeUnload)
-  }, [])
+  }, [formRef])
 
 
   // TAREA 2: bloquear navegación del router

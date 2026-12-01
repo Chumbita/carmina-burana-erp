@@ -1,6 +1,7 @@
-import { createContext, useContext, useCallback, useMemo, useState } from 'react'
+// NotificationProvider.jsx
+import { useCallback, useMemo, useState } from 'react'
 
-const NotificationContext = createContext(null)
+import { NotificationContext } from './notificationContext'
 
 /**
  * NotificationProvider - Proveedor de contexto para notificaciones temporales globales
@@ -31,18 +32,4 @@ export function NotificationProvider({ children }) {
       {children}
     </NotificationContext.Provider>
   )
-}
-
-/**
- * useNotificationContext - Accede al contexto de notificaciones
- * @throws {Error} Si se usa fuera de un NotificationProvider
- */
-export function useNotificationContext() {
-  const context = useContext(NotificationContext)
-
-  if (!context) {
-    throw new Error('useNotificationContext debe ser usado dentro de un NotificationProvider')
-  }
-
-  return context
 }

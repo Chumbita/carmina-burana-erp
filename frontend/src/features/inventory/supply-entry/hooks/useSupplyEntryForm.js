@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react'
-import { useForm, useFieldArray } from 'react-hook-form'
+import { useForm, useFieldArray, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 
 import { FORM_DEFAULT_VALUES, getDefaultEntryDateTime } from '../constants/supplyEntry.constants'
@@ -26,7 +26,6 @@ export function useSupplyEntryForm(availableSupplies = [], onSubmit) {
     handleSubmit,
     control,
     reset,
-    watch,
     setValue,
     formState: { isDirty, isValid, errors },
   } = useForm({
@@ -40,9 +39,9 @@ export function useSupplyEntryForm(availableSupplies = [], onSubmit) {
     name: 'items'
   })
 
-  const watchedItems = watch('items')
-  const watchedSupplierId = watch('supplierId')
-  const watchedEntryDate = watch('entryDate')
+  const watchedItems = useWatch({ control, name: 'items' }) ?? []
+  const watchedSupplierId = useWatch({ control, name: 'supplierId' })
+  const watchedEntryDate = useWatch({ control, name: 'entryDate' })
 
   // Calculate total cost
   const totalCost = watchedItems.reduce((sum, item) => {

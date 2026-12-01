@@ -16,6 +16,7 @@ import {
   SheetTitle,
 } from "@/components/ui/Sheet"
 import { Skeleton } from "@/components/ui/Skeleton"
+import { SidebarContext, useSidebar } from "@/components/ui/sidebarContext"
 import {
   Tooltip,
   TooltipContent,
@@ -29,17 +30,6 @@ const SIDEBAR_WIDTH = "16rem"
 const SIDEBAR_WIDTH_MOBILE = "18rem"
 const SIDEBAR_WIDTH_ICON = "3rem"
 const SIDEBAR_KEYBOARD_SHORTCUT = "b"
-
-const SidebarContext = React.createContext(null)
-
-function useSidebar() {
-  const context = React.useContext(SidebarContext)
-  if (!context) {
-    throw new Error("useSidebar must be used within a SidebarProvider.")
-  }
-
-  return context
-}
 
 function SidebarProvider({
   defaultOpen = true,
@@ -570,10 +560,12 @@ function SidebarMenuSkeleton({
   showIcon = false,
   ...props
 }) {
-  // Random width between 50 to 90%.
+  // Deterministic width between 50% and 90%, stable per instance.
+  const skeletonId = React.useId()
   const width = React.useMemo(() => {
-    return `${Math.floor(Math.random() * 40) + 50}%`;
-  }, [])
+    const seed = [...skeletonId].reduce((acc, char) => acc + char.charCodeAt(0), 0)
+    return `${(seed % 40) + 50}%`;
+  }, [skeletonId])
 
   return (
     <div
@@ -677,5 +669,4 @@ export {
   SidebarRail,
   SidebarSeparator,
   SidebarTrigger,
-  useSidebar,
 }

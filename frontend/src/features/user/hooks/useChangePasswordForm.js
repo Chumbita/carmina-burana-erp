@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import { ChangePasswordSchema } from "../schemas/changePasswordForm.schema";
@@ -24,7 +24,7 @@ export function useChangePasswordForm() {
 
   const {
     register,
-    watch,
+    control,
     handleSubmit,
     formState: { errors, isValid },
   } = useForm({
@@ -34,7 +34,7 @@ export function useChangePasswordForm() {
 
   const [visibleFields, setVisibleFields] = useState(INITIAL_VISIBILITY);
 
-  const newPassword = watch("newPassword") || "";
+  const newPassword = useWatch({ control, name: "newPassword" }) || "";
   const requirements = getPasswordRequirements(newPassword);
 
   const toggleVisibility = (field) =>

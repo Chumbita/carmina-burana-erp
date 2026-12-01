@@ -2,7 +2,8 @@
 import { Spinner } from "@/components/ui/Spinner";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { EntityDetailProvider, useEntityDetail } from "./EntityDetailContext";
+import { EntityDetailProvider } from "./EntityDetailProvider";
+import { useEntityDetail } from "./entityDetailContext";
 
 function Header({ name }) {
   return (

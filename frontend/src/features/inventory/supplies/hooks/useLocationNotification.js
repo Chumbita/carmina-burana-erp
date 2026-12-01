@@ -10,5 +10,5 @@ export function useLocationNotification(notify) {
       notify[type](message)
       window.history.replaceState({}, '')
     }
-  }, [location])
+  }, [location, notify])
 }

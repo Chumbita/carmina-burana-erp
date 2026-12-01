@@ -1,4 +1,4 @@
-import { useNotificationContext } from './NotificationContext'
+import { useNotificationContext } from './notificationContext'
 import { AlertIndicator } from './AlertIndicator'
 
 /**

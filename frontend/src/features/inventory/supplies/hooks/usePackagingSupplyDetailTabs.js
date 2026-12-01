@@ -1,7 +1,7 @@
 import { useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { useNotification } from "@/components/shared/notifications/useNotification"
-import { useEntityDetail } from "@/components/shared/detail-page/EntityDetailContext"
+import { useEntityDetail } from "@/components/shared/detail-page/entityDetailContext"
 import { useSupplies } from "./useSupplies"
 import { useFormBlocker } from "./useFormBlocker"
 
