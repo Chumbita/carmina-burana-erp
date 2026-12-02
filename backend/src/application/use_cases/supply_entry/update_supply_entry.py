@@ -54,7 +54,8 @@ class UpdateSupplyEntryUseCase:
     async def execute(self, command: UpdateSupplyEntryCommand) -> SupplyEntryDetailResponse:
         now = datetime.now(timezone.utc).replace(tzinfo=None)
 
-        raw = await self._supply_entry_repo.find_by_id(command.entry_id)
+        # Row lock: concurrent edits must not apply stock deltas on the same state
+        raw = await self._supply_entry_repo.find_by_id(command.entry_id, for_update=True)
         if raw is None:
             raise SupplyEntryNotFound(command.entry_id)
         if raw.status == SupplyEntryStatus.CANCELED.value:
@@ -161,7 +162,7 @@ class UpdateSupplyEntryUseCase:
             # Si cambia de insumo, lo tratamos como delete+create, no hay check de reserva sobre old con new
             if inc.item_id != old.item_id:
                 # Verificar que la línea vieja no tenga reserva que impida borrar
-                await self._ensure_can_remove(old)
+                await self._ensure_can_remove(old, raw.id)
                 continue
             # Mismo insumo: verificar reserva si reduce cantidad
             if inc.quantity < old.quantity:
@@ -176,7 +177,7 @@ class UpdateSupplyEntryUseCase:
         # Para líneas a eliminar, verificar reserva
         for line_id in to_delete:
             old = existing_by_id[line_id]
-            await self._ensure_can_remove(old)
+            await self._ensure_can_remove(old, raw.id)
 
         # 1. Eliminar líneas que no vienen
         for line_id in to_delete:
@@ -199,7 +200,7 @@ class UpdateSupplyEntryUseCase:
             await self._validate_item(inc.item_id)
             await self._create_new_line(inc, raw.id, now)
 
-    async def _ensure_can_remove(self, old) -> None:
+    async def _ensure_can_remove(self, old, order_id: int) -> None:
         if not old.lot_code:
             return
         lot = await self._lot_repo.find_by_item_and_code(old.item_id, old.lot_code)
@@ -210,7 +211,7 @@ class UpdateSupplyEntryUseCase:
             return
         # Si tiene reserva, no se puede eliminar (quedaría < reservado)
         if bal.reserved_quantity > 0:
-            raise SupplyEntryItemsConsumed(old.item_id, [old.lot_code])
+            raise SupplyEntryItemsConsumed(order_id, [old.lot_code])
 
     async def _delete_existing_line(self, old, order_id: int, now: datetime) -> None:
         if not old.lot_code:
