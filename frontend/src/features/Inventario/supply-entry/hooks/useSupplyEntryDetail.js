@@ -63,6 +63,14 @@ function toEditInitialData(rawEntry, normalized) {
   }
 }
 
+const LINE_FIELDS = ['lineId', 'supplyId', 'quantity', 'unitCost', 'expirationDate', 'batchNumber', 'comment']
+
+// Lines are sent only when they changed: the backend blocks line edits on consumed lots, not header edits
+export function linesChanged(items, initialItems = []) {
+  if (items.length !== initialItems.length) return true
+  return items.some((item, i) => LINE_FIELDS.some((key) => (item[key] ?? '') !== (initialItems[i][key] ?? '')))
+}
+
 /**
  * Custom hook for managing supply entry detail logic
  * @param {string} entryId - ID of the entry to load
@@ -168,7 +176,7 @@ export function useSupplyEntryDetail(entryId) {
         document_number: formData.invoiceNumber || undefined,
         entry_date: formData.entryDate ? new Date(formData.entryDate).toISOString() : undefined,
         description: formData.description || undefined,
-        lines: formData.items.map((item) => ({
+        lines: !linesChanged(formData.items, editInitialData?.items) ? undefined : formData.items.map((item) => ({
           line_id: item.lineId || undefined,
           item_id: item.supplyId,
           quantity: item.quantity,
@@ -189,7 +197,7 @@ export function useSupplyEntryDetail(entryId) {
     } finally {
       setEditing(false)
     }
-  }, [entryId, canEdit])
+  }, [entryId, canEdit, editInitialData])
 
   // Export functionality
   const handleExport = useCallback(() => {

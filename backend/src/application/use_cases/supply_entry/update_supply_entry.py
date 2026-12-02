@@ -61,8 +61,10 @@ class UpdateSupplyEntryUseCase:
         if raw.status == SupplyEntryStatus.CANCELED.value:
             raise SupplyEntryAlreadyCancelled(command.entry_id)
 
-        # Bloqueo total si algún lote ya fue consumido (balance < cantidad original)
-        await self._validate_not_consumed(raw)
+        # Bloqueo de líneas si algún lote ya fue consumido (balance < cantidad original).
+        # La cabecera no mueve stock, así que se puede editar igual.
+        if command.lines is not None:
+            await self._validate_not_consumed(raw)
 
         # Actualizar cabecera si viene alguno de esos campos
         await self._update_header(raw, command, now)
