@@ -35,6 +35,18 @@ class ISupplyEntryRepository(Protocol):
     ) -> None:
         ...
 
+    async def update_order(self, order: SupplyEntryOrder) -> None:
+        ...
+
+    async def update_line(self, line: SupplyEntryLine) -> None:
+        ...
+
+    async def delete_line(self, line_id: int) -> None:
+        ...
+
+    async def get_line_by_id(self, line_id: int) -> Optional[SupplyEntryLine]:
+        ...
+
 
 # ═══════════════════════════════════════════════════
 # Raw query result types  —  devueltos por find_by_id
@@ -49,8 +61,9 @@ class SupplyEntryLineDetailData:
     unit_cost: Decimal = Decimal("0")
     expiration_date: Optional[datetime] = None
     lot_code: Optional[str] = None
-    lot_id: Optional[int] = None
+    lot_id: Optional[int] = None  # legacy: holds supply_entry_line.id, kept for the API response
     comment: Optional[str] = None
+    line_id: Optional[int] = None  # supply_entry_line.id
 
 
 @dataclass
