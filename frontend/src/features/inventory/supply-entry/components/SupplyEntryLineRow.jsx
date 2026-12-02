@@ -36,9 +36,9 @@ export function SupplyEntryLineRow({
     (Number(watchedItems[index]?.unitCost ?? 0) || 0)
 
   return (
-    <tr className="border-b border-border last:border-0 group">
+    <tr className="mb-3 block rounded-md border border-border p-3 last:mb-0 sm:table-row sm:rounded-none sm:border-x-0 sm:border-t-0 sm:p-0 group">
       {/* Nro */}
-      <td className="py-2.5 pr-3 align-top">
+      <td className="block py-2 sm:table-cell sm:py-2.5 sm:pr-3 sm:align-top">
         <span className="hidden sm:inline-flex size-9 items-center justify-center rounded bg-muted text-xs font-medium text-muted-foreground">
           {index + 1}
         </span>
@@ -46,7 +46,7 @@ export function SupplyEntryLineRow({
       </td>
 
       {/* Insumo */}
-      <td className="py-2.5 pr-3 align-top">
+      <td className="block py-2 sm:table-cell sm:py-2.5 sm:pr-3 sm:align-top">
         <span className={`text-xs sm:hidden block mb-1 ${itemErrors?.supplyId ? 'text-destructive' : 'text-muted-foreground'}`}>Insumo *</span>
         <SupplyCombobox
           value={watchedItems[index]?.supplyId ?? 0}
@@ -57,7 +57,7 @@ export function SupplyEntryLineRow({
       </td>
 
       {/* Cantidad */}
-      <td className="py-2.5 pr-3 align-top">
+      <td className="block py-2 sm:table-cell sm:py-2.5 sm:pr-3 sm:align-top">
         <span className={cn('text-xs sm:hidden block mb-1', isQtyInvalid ? 'text-destructive' : 'text-muted-foreground')}>Cantidad *</span>
         <Controller
           name={`items.${index}.quantity`}
@@ -84,7 +84,7 @@ export function SupplyEntryLineRow({
       </td>
 
       {/* Costo unitario */}
-      <td className="py-2.5 pr-3 align-top">
+      <td className="block py-2 sm:table-cell sm:py-2.5 sm:pr-3 sm:align-top">
         <span className={cn('text-xs sm:hidden block mb-1', isCostInvalid ? 'text-destructive' : 'text-muted-foreground')}>Costo unit. *</span>
         <Controller
           name={`items.${index}.unitCost`}
@@ -109,7 +109,7 @@ export function SupplyEntryLineRow({
       </td>
 
       {/* Vencimiento */}
-      <td className="py-2.5 pr-3 align-top">
+      <td className="block py-2 sm:table-cell sm:py-2.5 sm:pr-3 sm:align-top">
         <span className={cn('text-xs sm:hidden block mb-1', itemErrors?.expirationDate ? 'text-destructive' : 'text-muted-foreground')}>Vencimiento *</span>
         <Input
           type="date"
@@ -123,18 +123,29 @@ export function SupplyEntryLineRow({
       </td>
 
       {/* N° lote */}
-      <td className="py-2.5 pr-3 align-top">
+      <td className="block py-2 sm:table-cell sm:py-2.5 sm:pr-3 sm:align-top">
         <span className="text-xs text-muted-foreground sm:hidden block mb-1">N° lote</span>
         <Input
           placeholder="Opcional"
           className="h-9 text-sm"
           {...register(`items.${index}.batchNumber`)}
         />
+        <input type="hidden" {...register(`items.${index}.lineId`)} />
+      </td>
+
+      {/* Comentario */}
+      <td className="block py-2 sm:table-cell sm:py-2.5 sm:pr-3 sm:align-top">
+        <span className="text-xs text-muted-foreground sm:hidden block mb-1">Comentario</span>
+        <Input
+          placeholder="Opcional"
+          className="h-9 text-sm"
+          {...register(`items.${index}.comment`)}
+        />
       </td>
 
       {/* Acción */}
-      <td className="py-2.5 align-top">
-        <div className="flex items-center justify-center gap-1">
+      <td className="block py-2 sm:table-cell sm:py-2.5 sm:align-top">
+        <div className="flex items-center justify-between gap-1 sm:justify-center">
           {subtotal > 0 && (
             <span className="text-xs text-muted-foreground sm:hidden">
               {formatCurrency(subtotal)}

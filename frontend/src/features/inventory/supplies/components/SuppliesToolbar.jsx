@@ -18,7 +18,7 @@ export function SuppliesToolbar({
   onCreate,
 }) {
   return (
-    <header className="flex items-center justify-between gap-4">
+    <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <FilterBar
         search={filters.search}
         searchPlaceholder="Buscar por nombre o marca..."
@@ -54,7 +54,7 @@ export function SuppliesToolbar({
         hasActiveFilters={hasActiveFilters}
         onClearFilters={onClearFilters}
       />
-      <Button size="sm" className="cursor-pointer" onClick={onCreate}>
+      <Button size="sm" className="w-full cursor-pointer sm:w-auto" onClick={onCreate}>
         <Plus />
         Agregar insumo
       </Button>

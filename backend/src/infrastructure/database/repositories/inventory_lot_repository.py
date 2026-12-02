@@ -68,6 +68,7 @@ class InventoryLotRepository():
                 update(InventoryLotModel)
                 .where(InventoryLotModel.id == lot.id)
                 .values(
+                    lot_code=lot.lot_code,
                     unit_cost=lot.unit_cost,
                     expiration_date=lot.expiration_date,
                     production_date=lot.production_date,

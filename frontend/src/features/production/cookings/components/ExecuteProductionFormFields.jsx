@@ -57,7 +57,7 @@ export function ExecuteProductionFormFields({
                 {...field}
                 id={field.name}
                 type="text"
-                placeholder={isLata ? "Autogenerado (fecha)" : "Ej: IPA-2026-001"}
+                placeholder={isLata ? "Autogenerado (fecha)" : ""}
                 className="h-9 text-sm"
               />
             </Field>

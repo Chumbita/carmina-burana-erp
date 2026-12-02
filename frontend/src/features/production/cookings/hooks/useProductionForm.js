@@ -23,7 +23,7 @@ export function useProductionForm({
     handleSubmit,
     control,
     setValue,
-    formState: { errors },
+    formState: { errors, isDirty, isValid },
   } = useForm({
     resolver: zodResolver(schema),
     defaultValues: {
@@ -40,6 +40,8 @@ export function useProductionForm({
   const isItemSelected = selectedItemId !== undefined && selectedItemId !== null
 
   const plannedQuantity = useWatch({ control, name: "planned_quantity" }) || 0
+  const scheduleDate = useWatch({ control, name: "schedule_date" })
+  const isDateSelected = Boolean(scheduleDate)
 
   const selectedBomLines = useMemo(
     () => scaleBomLines(selectedBom, plannedQuantity),
@@ -79,6 +81,9 @@ export function useProductionForm({
     isItemSelected,
     selectedBomLines,
     hasValidRecipe: canSubmitRecipe,
+    isDirty,
+    isValid,
+    isDateSelected,
     handleItemChange,
     handleQuantityChange: onQuantityChange,
     submitHandler: handleSubmit(onSubmit),

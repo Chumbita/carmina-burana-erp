@@ -29,7 +29,7 @@ export function SupplierCombobox({
   const selected = suppliers.find((supplier) => supplier.id === value)
 
   return (
-    <div className="flex gap-2">
+    <div className="flex w-full min-w-0 gap-2">
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <button
@@ -52,7 +52,7 @@ export function SupplierCombobox({
             <ChevronsUpDown className="ml-1 size-3.5 shrink-0 opacity-50" />
           </button>
         </PopoverTrigger>
-        <PopoverContent className="w-80 p-0" align="start">
+        <PopoverContent className="w-[calc(100vw-2rem)] p-0 sm:w-80" align="start">
           <Command>
             <CommandInput placeholder="Buscar proveedor..." />
             <CommandList>

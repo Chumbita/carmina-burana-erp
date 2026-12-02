@@ -35,6 +35,9 @@ export function ProductionForm({
     isItemSelected,
     selectedBomLines,
     hasValidRecipe,
+    isDirty,
+    isValid,
+    isDateSelected,
     handleItemChange,
     submitHandler,
   } = useProductionForm({
@@ -115,7 +118,14 @@ export function ProductionForm({
           size="sm"
           type="submit"
           className="cursor-pointer"
-          disabled={isSubmitting || !hasValidRecipe || submitBlocked}
+          disabled={
+            isSubmitting ||
+            !hasValidRecipe ||
+            submitBlocked ||
+            !isDirty ||
+            !isValid ||
+            !isDateSelected
+          }
         >
           {isSubmitting ? (
             <>

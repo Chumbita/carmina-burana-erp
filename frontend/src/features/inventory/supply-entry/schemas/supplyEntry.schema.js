@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 export const supplyItemSchema = z.object({
+  lineId: z.number().optional(),
   supplyId: z.number().min(1, 'Seleccione un insumo'),
   quantity: z.number().min(0.01, 'La cantidad debe ser mayor a 0'),
   unitCost: z.number().min(0.01, 'El costo unitario debe ser mayor a 0'),

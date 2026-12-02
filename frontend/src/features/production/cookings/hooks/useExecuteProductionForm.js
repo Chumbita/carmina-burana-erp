@@ -26,7 +26,7 @@ export function useExecuteProductionForm({ order, onExecute, onClose }) {
     control,
     setValue,
     reset,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty, isValid },
   } = useForm({
     resolver: zodResolver(schema),
     defaultValues: {
@@ -69,6 +69,8 @@ export function useExecuteProductionForm({ order, onExecute, onClose }) {
     control,
     errors,
     isSubmitting,
+    isDirty,
+    isValid,
     isLata,
     watchedExpirationDate,
     completedDateOnly,

@@ -202,6 +202,7 @@ invalidación deja datos fantasma en pantalla.
 | Eliminar insumo/envase | `useSupplies.deleteMutation`, `usePackagingSupply.deleteMutation` | `supplies.all`, `items.all` |
 | Ajustar lote | `useAdjustLot.adjustMutation` | `supplies.all`, `items.all` (+ `supplies.lots(itemId)` vía `useLots.refresh`) |
 | Registrar ingreso de mercadería | `useSupplyEntryPage.createMutation` | `supplyEntries.all`, `supplies.all`, `items.all` |
+| Actualizar ingreso de mercadería | `useSupplyEntryDetail.updateMutation` | `supplyEntries.detail(id)` (`setQueryData` con respuesta cruda) + `supplyEntries.all`, `supplies.all`, `items.all` |
 | Anular ingreso | `useSupplyEntryDetail.annulMutation` | `supplyEntries.all`, `supplies.all`, `items.all` |
 | Crear fórmula (BOM) | `useBomPage.createBom` | `boms.all`, `items.all` |
 | Editar fórmula (BOM) | `useBomEdit.saveBom` | `boms.all`, `items.all` |

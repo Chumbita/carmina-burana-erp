@@ -31,7 +31,7 @@ export function LoginForm() {
   } = useLoginForm();
 
   return (
-    <form className="w-full max-w-md" onSubmit={submit} noValidate>
+    <form className="w-full" onSubmit={submit} noValidate>
       <FieldSet>
         <FieldGroup>
           <Field data-invalid={Boolean(errors.username)}>
@@ -64,7 +64,7 @@ export function LoginForm() {
             <Button
               type="submit"
               size="lg"
-              className="cursor-pointer"
+              className="w-full cursor-pointer"
               variant={loading ? "outline" : ""}
               disabled={loading || !isValid}
             >

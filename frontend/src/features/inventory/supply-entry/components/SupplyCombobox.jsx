@@ -38,7 +38,7 @@ export function SupplyCombobox({ value, onChange, supplies = [], invalid = false
           <ChevronsUpDown className="ml-1 size-3.5 shrink-0 opacity-50" />
         </button>
       </PopoverTrigger>
-      <PopoverContent className="w-72 p-0" align="start">
+      <PopoverContent className="w-[calc(100vw-2rem)] p-0 sm:w-72" align="start">
         <Command>
           <CommandInput placeholder="Buscar insumo…" />
           <CommandList>

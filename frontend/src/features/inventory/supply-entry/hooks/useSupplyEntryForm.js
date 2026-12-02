@@ -14,8 +14,13 @@ const getDefaultValues = () => ({
  * Custom hook for managing supply entry form logic
  * @param {Array} availableSupplies - List of available supplies
  * @param {Function} onSubmit - Submit callback function
+ * @param {Object} options - Initial values and create/edit mode
  */
-export function useSupplyEntryForm(availableSupplies = [], onSubmit) {
+export function useSupplyEntryForm(
+  availableSupplies = [],
+  onSubmit,
+  { initialData = null, mode = 'create' } = {},
+) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [success, setSuccess] = useState(false)
@@ -30,7 +35,7 @@ export function useSupplyEntryForm(availableSupplies = [], onSubmit) {
     formState: { isDirty, isValid, errors },
   } = useForm({
     resolver: zodResolver(supplyEntrySchema),
-    defaultValues: getDefaultValues(),
+    defaultValues: mode === 'edit' && initialData ? initialData : getDefaultValues(),
     mode: 'onChange',
   })
 
@@ -55,6 +60,7 @@ export function useSupplyEntryForm(availableSupplies = [], onSubmit) {
   // Add new item
   const handleAddItem = useCallback(() => {
     append({
+      lineId: undefined,
       supplyId: 0,
       quantity: 1,
       unitCost: "",
@@ -92,17 +98,21 @@ export function useSupplyEntryForm(availableSupplies = [], onSubmit) {
 
       setSuccess(true)
 
-      // Reset after success
-      setTimeout(() => {
-        reset(getDefaultValues())
-        setSuccess(false)
-        setReceptionId(null)
-      }, 3000)
+      // El alta recupera el formulario vacío; edición conserva la instantánea guardada.
+      if (mode !== 'edit') {
+        setTimeout(() => {
+          reset(getDefaultValues())
+          setSuccess(false)
+          setReceptionId(null)
+        }, 3000)
+      }
     } catch (err) {
       console.error('Error creating supply entry:', err)
 
       // Extraer mensaje de error de diferentes formatos
-      let errorMessage = 'Error al registrar el abastecimiento'
+      let errorMessage = mode === 'edit'
+        ? 'Error al actualizar el abastecimiento'
+        : 'Error al registrar el abastecimiento'
       if (err.message) {
         errorMessage = err.message
       } else if (err.response?.data?.detail) {
@@ -115,15 +125,15 @@ export function useSupplyEntryForm(availableSupplies = [], onSubmit) {
     } finally {
       setLoading(false)
     }
-  }, [totalCost, availableSupplies, onSubmit, reset])
+  }, [totalCost, availableSupplies, onSubmit, reset, mode])
 
   // Reset form
   const handleReset = useCallback(() => {
-    reset(getDefaultValues())
+    reset(mode === 'edit' && initialData ? initialData : getDefaultValues())
     setError(null)
     setSuccess(false)
     setReceptionId(null)
-  }, [reset])
+  }, [initialData, mode, reset])
 
   return {
     // Form state

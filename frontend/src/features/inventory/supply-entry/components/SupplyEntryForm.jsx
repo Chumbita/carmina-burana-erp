@@ -23,6 +23,7 @@ export function SupplyEntryForm({
   layout = 'page',
   onCancel,
   isSubmitting = false,
+  mode = 'create',
 }) {
   const [openCreateSupplier, setOpenCreateSupplier] = useState(false)
   const {
@@ -46,7 +47,7 @@ export function SupplyEntryForm({
     setValue,
   } = formHook
 
-  const currentLoading = layout === 'modal' ? isSubmitting : loading
+  const currentLoading = isSubmitting || loading
 
   async function handleCreateSupplier(data) {
     const supplier = await onCreateSupplier(data)
@@ -55,7 +56,7 @@ export function SupplyEntryForm({
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex min-w-0 flex-col gap-5">
       {/* Error */}
       {error && (
         <div className="rounded-md border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
@@ -63,7 +64,7 @@ export function SupplyEntryForm({
         </div>
       )}
 
-      <form onSubmit={handleSubmit(handleFormSubmit)} className="flex flex-col gap-5">
+      <form onSubmit={handleSubmit(handleFormSubmit)} className="flex min-w-0 flex-col gap-5">
         <SupplyEntryHeaderFields
           errors={errors}
           register={register}
@@ -97,13 +98,13 @@ export function SupplyEntryForm({
             </span>
           </div>
 
-          <div className="flex gap-2 justify-end">
+          <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
             {layout === 'modal' ? (
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                className="cursor-pointer"
+                className="w-full cursor-pointer sm:w-auto"
                 onClick={onCancel}
                 disabled={currentLoading}
               >
@@ -114,7 +115,7 @@ export function SupplyEntryForm({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="cursor-pointer"
+                className="w-full cursor-pointer sm:w-auto"
                 onClick={handleReset}
                 disabled={currentLoading}
               >
@@ -125,18 +126,18 @@ export function SupplyEntryForm({
             <Button
               type="submit"
               size="sm"
-              className="cursor-pointer"
+              className="w-full cursor-pointer sm:w-auto"
               disabled={!isDirty || !isValid || currentLoading}
             >
               {currentLoading ? (
                 <>
                   <Spinner data-icon="inline-start" />
-                  Registrando…
+                  {mode === 'edit' ? 'Guardando…' : 'Registrando…'}
                 </>
               ) : (
                 <>
                   <Save data-icon="inline-start"/>
-                  Confirmar ingreso
+                  {mode === 'edit' ? 'Guardar cambios' : 'Confirmar ingreso'}
                 </>
               )}
             </Button>

@@ -11,6 +11,10 @@ export function getAnnulmentTooltip(canAnnul) {
   return canAnnul ? '' : 'No se puede anular: hay lotes consumidos'
 }
 
+export function getEditTooltip(canEdit) {
+  return canEdit ? '' : 'No se puede editar un abastecimiento anulado'
+}
+
 export function formatEntryDateTime(value) {
   if (!value) return '—'
 

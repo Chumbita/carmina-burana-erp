@@ -1,9 +1,9 @@
-import { ArrowLeft, Download, Trash2 } from 'lucide-react'
+import { ArrowLeft, Download, Pencil, Trash2 } from 'lucide-react'
 
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/Tooltip'
-import { getAnnulmentTooltip, getStatusLabel } from '../utils/supplyEntryFormatters'
+import { getAnnulmentTooltip, getEditTooltip, getStatusLabel } from '../utils/supplyEntryFormatters'
 
 /**
  * Cabecera del detalle de un ingreso: identificación, estado y acciones.
@@ -11,12 +11,15 @@ import { getAnnulmentTooltip, getStatusLabel } from '../utils/supplyEntryFormatt
 export function SupplyEntryDetailHeader({
   entry,
   canAnnul,
+  canEdit,
   onBack,
   onOpenAnnulDialog,
+  onOpenEditDialog,
   onExport,
   onPrint,
 }) {
   const annulmentBlockedReason = getAnnulmentTooltip(canAnnul)
+  const editBlockedReason = getEditTooltip(canEdit)
 
   return (
     <header className="flex flex-col gap-3 border-b pb-4 lg:flex-row lg:items-center lg:justify-between">
@@ -42,6 +45,25 @@ export function SupplyEntryDetailHeader({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
+        {entry.status === 'active' && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className={!canEdit ? 'inline-flex cursor-not-allowed' : 'inline-flex'}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={onOpenEditDialog}
+                  disabled={!canEdit}
+                  className={canEdit ? 'cursor-pointer' : 'cursor-not-allowed'}
+                >
+                  <Pencil className="h-4 w-4" />
+                  Editar
+                </Button>
+              </span>
+            </TooltipTrigger>
+            {!canEdit && <TooltipContent>{editBlockedReason}</TooltipContent>}
+          </Tooltip>
+        )}
         {entry.status === 'active' && (
           <Tooltip>
             <TooltipTrigger asChild>

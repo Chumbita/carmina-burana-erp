@@ -106,9 +106,54 @@ class SupplyEntryRepository(ISupplyEntryRepository):
         await self._session.execute(stmt)
         await self._session.flush()
 
+    async def update_order(self, order: SupplyEntryOrder) -> None:
+        stmt = (
+            update(SupplyEntryOrderModel)
+            .where(SupplyEntryOrderModel.id == order.id)
+            .values(
+                supplier_id=order.supplier_id,
+                document_number=order.document_number,
+                entry_date=order.entry_date,
+                description=order.description,
+            )
+        )
+        await self._session.execute(stmt)
+        await self._session.flush()
+
+    async def update_line(self, line: SupplyEntryLine) -> None:
+        stmt = (
+            update(SupplyEntryLineModel)
+            .where(SupplyEntryLineModel.id == line.id)
+            .values(
+                item_id=line.item_id,
+                quantity=line.quantity,
+                unit_cost=line.unit_cost,
+                expiration_date=line.expiration_date,
+                lot_code=line.lot_code,
+                comment=line.comment,
+            )
+        )
+        await self._session.execute(stmt)
+        await self._session.flush()
+
+    async def delete_line(self, line_id: int) -> None:
+        from sqlalchemy import delete
+
+        stmt = delete(SupplyEntryLineModel).where(SupplyEntryLineModel.id == line_id)
+        await self._session.execute(stmt)
+        await self._session.flush()
+
+    async def get_line_by_id(self, line_id: int) -> Optional[SupplyEntryLine]:
+        result = await self._session.get(SupplyEntryLineModel, line_id)
+        if result is None:
+            return None
+        return self._line_to_entity(result)
+
     # ── Queries ──────────────────────────────────────────────────
 
-    async def find_by_id(self, entry_id: int) -> Optional[SupplyEntryDetailData]:
+    async def find_by_id(
+        self, entry_id: int, for_update: bool = False
+    ) -> Optional[SupplyEntryDetailData]:
         stmt_order = select(
             SupplyEntryOrderModel,
             SupplierModel.name.label("supplier_name"),
@@ -117,6 +162,9 @@ class SupplyEntryRepository(ISupplyEntryRepository):
             SupplierModel,
             SupplyEntryOrderModel.supplier_id == SupplierModel.id,
         ).where(SupplyEntryOrderModel.id == entry_id)
+
+        if for_update:
+            stmt_order = stmt_order.with_for_update(of=SupplyEntryOrderModel)
 
         result = await self._session.execute(stmt_order)
         row = result.one_or_none()
@@ -153,6 +201,7 @@ class SupplyEntryRepository(ISupplyEntryRepository):
                 expiration_date=line_model.expiration_date,
                 lot_code=line_model.lot_code,
                 lot_id=line_model.id,
+                line_id=line_model.id,
                 comment=line_model.comment,
             )
             for line_model, item_name, brand_name in line_rows

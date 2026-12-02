@@ -8,9 +8,9 @@ import { LoginIllustration } from "../components/LoginIllustration";
  */
 export default function LoginPage() {
   return (
-    <div className="w-full h-screen flex flex-row items-center justify-center">
-      <div className="w-4xl h-fit flex flex-row shadow-lg rounded-l-2xl rounded-r-2xl">
-        <section className="w-full p-8 rounded-l-2xl border-t-1 border-l-1 border-b-1 border-gray-200 flex flex-col justify-center gap-10">
+    <div className="flex min-h-screen w-full items-center justify-center bg-background p-4">
+      <div className="flex w-full max-w-4xl overflow-hidden rounded-2xl border border-gray-200 shadow-lg md:flex-row">
+        <section className="flex w-full flex-col justify-center gap-8 p-6 sm:p-8 md:w-1/2">
           <LoginWelcome />
           <LoginForm />
         </section>

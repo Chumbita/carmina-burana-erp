@@ -19,8 +19,8 @@ export function SupplyEntryHeaderFields({
   onCreateSupplierClick,
 }) {
   return (
-    <Card className='py-0'>
-      <div className="p-6 flex flex-col gap-4">
+    <Card className='min-w-0 py-0'>
+      <div className="flex min-w-0 flex-col gap-4 p-4 sm:p-6">
         <div>
           <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
             Información de la recepción

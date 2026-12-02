@@ -20,6 +20,8 @@ function ExecuteProductionDialogBody({ order, onExecute, onClose }) {
     control,
     errors,
     isSubmitting,
+    isDirty,
+    isValid,
     isLata,
     watchedExpirationDate,
     completedDateOnly,
@@ -56,7 +58,7 @@ function ExecuteProductionDialogBody({ order, onExecute, onClose }) {
             type="submit"
             size="sm"
             className="bg-emerald-600 hover:bg-emerald-700 text-white"
-            disabled={isSubmitting}
+            disabled={!isDirty || !isValid || isSubmitting}
           >
             {isSubmitting ? "Ejecutando..." : "Ejecutar Producción"}
           </Button>

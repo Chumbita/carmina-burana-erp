@@ -5,6 +5,7 @@ import { Spinner } from '@/components/ui/Spinner'
 import { sumEntryItemsAmount } from '../dto/supplyEntry.dto'
 import { AnnulEntryDialog } from './AnnulEntryDialog'
 import { SupplyEntryDetailHeader } from './SupplyEntryDetailHeader'
+import { SupplyEntryEditDialog } from './SupplyEntryEditDialog'
 import { SupplyEntryDetailItemsTable } from './SupplyEntryDetailItemsTable'
 import { SupplyEntrySummaryCards } from './SupplyEntrySummaryCards'
 
@@ -18,13 +19,19 @@ export function SupplyEntryDetail({ detailHook, onBack }) {
     error,
     entry,
     showAnnulDialog,
+    showEditDialog,
     annulling,
+    editing,
+    editInitialData,
     canAnnul,
+    canEdit,
     isAnnulmentValid,
     registerAnnulment,
     handleAnnulmentSubmit,
     setShowAnnulDialog,
+    setShowEditDialog,
     handleAnnul,
+    handleUpdate,
     handleExport,
     handlePrint,
     handleNavigateToBatch,
@@ -60,8 +67,10 @@ export function SupplyEntryDetail({ detailHook, onBack }) {
       <SupplyEntryDetailHeader
         entry={entry}
         canAnnul={canAnnul}
+        canEdit={canEdit}
         onBack={onBack}
         onOpenAnnulDialog={() => setShowAnnulDialog(true)}
+        onOpenEditDialog={() => setShowEditDialog(true)}
         onExport={handleExport}
         onPrint={handlePrint}
       />
@@ -81,6 +90,15 @@ export function SupplyEntryDetail({ detailHook, onBack }) {
         handleAnnul={handleAnnul}
         isAnnulmentValid={isAnnulmentValid}
         annulling={annulling}
+      />
+
+      <SupplyEntryEditDialog
+        open={showEditDialog}
+        onOpenChange={setShowEditDialog}
+        entryId={entry.id}
+        initialData={editInitialData}
+        onSubmit={handleUpdate}
+        isSubmitting={editing}
       />
     </div>
   )
