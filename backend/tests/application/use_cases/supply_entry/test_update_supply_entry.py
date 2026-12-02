@@ -43,8 +43,10 @@ class FakeSupplyEntryRepo:
         self.deleted_lines = []
         self.added_lines = []
         self._next_line_id = 9000
+        self.find_calls = []
 
-    async def find_by_id(self, entry_id: int):
+    async def find_by_id(self, entry_id: int, for_update: bool = False):
+        self.find_calls.append(for_update)
         return self.entries.get(entry_id)
 
     async def update_order(self, order):
@@ -61,7 +63,7 @@ class FakeSupplyEntryRepo:
         # find line in entries by line.id
         for entry in self.entries.values():
             for idx, l in enumerate(entry.lines):
-                if l.lot_id == line.id:
+                if l.line_id == line.id:
                     # update fields
                     entry.lines[idx].item_id = line.item_id
                     entry.lines[idx].quantity = line.quantity
@@ -74,7 +76,7 @@ class FakeSupplyEntryRepo:
     async def delete_line(self, line_id: int):
         self.deleted_lines.append(line_id)
         for entry in self.entries.values():
-            entry.lines = [l for l in entry.lines if l.lot_id != line_id]
+            entry.lines = [l for l in entry.lines if l.line_id != line_id]
 
     async def add_line(self, line, supply_entry_id: int):
         self.added_lines.append((line, supply_entry_id))
@@ -90,6 +92,7 @@ class FakeSupplyEntryRepo:
                     expiration_date=line.expiration_date,
                     lot_code=line.lot_code,
                     lot_id=self._next_line_id,
+                    line_id=self._next_line_id,
                     comment=line.comment,
                 )
             )
@@ -165,6 +168,7 @@ def _make_raw(entry_id=1, status=SupplyEntryStatus.CONFIRMED.value, lines=None):
                 expiration_date=_future(60),
                 lot_code="LOT-A",
                 lot_id=101,
+                line_id=101,
                 comment=None,
             )
         ]
@@ -321,8 +325,31 @@ async def test_update_blocked_when_consumed():
     # balance 4 < line 10 => consumed
     fake_bal = FakeBalanceRepo({(1, 50): _make_balance(1, 50, "4")})
     use_case = UpdateSupplyEntryUseCase(entry_repo, FakeItemRepo(), fake_lot, fake_bal, FakeTxnRepo())
+    cmd = UpdateSupplyEntryCommand(
+        entry_id=1,
+        lines=[UpdateSupplyEntryLineCommand(line_id=101, item_id=1, quantity=Decimal("10"), unit_cost=Decimal("6"), expiration_date=_future(60), lot_code="LOT-A")],
+    )
     with pytest.raises(SupplyEntryItemsConsumed):
-        await use_case.execute(UpdateSupplyEntryCommand(entry_id=1, description="intento"))
+        await use_case.execute(cmd)
+    assert entry_repo.updated_lines == []
+
+
+@pytest.mark.asyncio
+async def test_header_edit_allowed_when_consumed():
+    raw = _make_raw()
+    entry_repo = FakeSupplyEntryRepo({1: raw})
+    fake_lot = FakeLotRepo({(1, "LOT-A"): _make_lot(1, "LOT-A", lot_id=50)})
+    # balance 4 < line 10 => consumed, but header changes do not touch stock
+    fake_bal = FakeBalanceRepo({(1, 50): _make_balance(1, 50, "4")})
+    fake_txn = FakeTxnRepo()
+    use_case = UpdateSupplyEntryUseCase(entry_repo, FakeItemRepo(), fake_lot, fake_bal, fake_txn)
+
+    result = await use_case.execute(UpdateSupplyEntryCommand(entry_id=1, description="intento", document_number="DOC-9"))
+
+    assert result.description == "intento"
+    assert result.document_number == "DOC-9"
+    assert fake_txn.added == []
+    assert fake_bal.balances[(1, 50)].quantity == Decimal("4")
 
 
 @pytest.mark.asyncio
@@ -371,7 +398,7 @@ async def test_remove_line():
     raw = _make_raw()
     # add second line to raw
     raw.lines.append(
-        SupplyEntryLineDetailData(item_id=2, item_name="Item 2", quantity=Decimal("5"), unit_cost=Decimal("3"), expiration_date=_future(30), lot_code="LOT-B", lot_id=102)
+        SupplyEntryLineDetailData(item_id=2, item_name="Item 2", quantity=Decimal("5"), unit_cost=Decimal("3"), expiration_date=_future(30), lot_code="LOT-B", lot_id=102, line_id=102)
     )
     entry_repo = FakeSupplyEntryRepo({1: raw})
     lot_a = _make_lot(1, "LOT-A", lot_id=50)
@@ -448,3 +475,66 @@ async def test_item_not_found_raises():
                 lines=[UpdateSupplyEntryLineCommand(item_id=99, quantity=Decimal("1"), unit_cost=Decimal("1"), expiration_date=_future(60))],
             )
         )
+
+
+# ── Review PR #116 ─────────────────────────────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_update_locks_entry_before_validating():
+    raw = _make_raw()
+    entry_repo = FakeSupplyEntryRepo({1: raw})
+    fake_lot = FakeLotRepo({(1, "LOT-A"): _make_lot(1, "LOT-A", lot_id=50)})
+    fake_bal = FakeBalanceRepo({(1, 50): _make_balance(1, 50, "10")})
+
+    use_case = UpdateSupplyEntryUseCase(entry_repo, FakeItemRepo(), fake_lot, fake_bal, FakeTxnRepo())
+    await use_case.execute(UpdateSupplyEntryCommand(entry_id=1, description="x"))
+
+    assert entry_repo.find_calls[0] is True
+
+
+@pytest.mark.asyncio
+async def test_remove_reserved_line_error_reports_entry_id():
+    raw = _make_raw(entry_id=7)
+    raw.lines.append(
+        SupplyEntryLineDetailData(item_id=2, item_name="Item 2", quantity=Decimal("5"), unit_cost=Decimal("3"), expiration_date=_future(30), lot_code="LOT-B", lot_id=102, line_id=102)
+    )
+    entry_repo = FakeSupplyEntryRepo({7: raw})
+    fake_lot = FakeLotRepo({(1, "LOT-A"): _make_lot(1, "LOT-A", lot_id=50), (2, "LOT-B"): _make_lot(2, "LOT-B", lot_id=51)})
+    fake_bal = FakeBalanceRepo({(1, 50): _make_balance(1, 50, "10"), (2, 51): _make_balance(2, 51, "5", reserved="2")})
+    fake_txn = FakeTxnRepo()
+
+    use_case = UpdateSupplyEntryUseCase(entry_repo, FakeItemRepo(), fake_lot, fake_bal, fake_txn)
+    cmd = UpdateSupplyEntryCommand(
+        entry_id=7,
+        lines=[UpdateSupplyEntryLineCommand(line_id=101, item_id=1, quantity=Decimal("10"), unit_cost=Decimal("5"), expiration_date=_future(60), lot_code="LOT-A")],
+    )
+    with pytest.raises(SupplyEntryItemsConsumed, match="entry 7:"):
+        await use_case.execute(cmd)
+
+    assert entry_repo.deleted_lines == []
+    assert fake_txn.added == []
+    assert fake_bal.balances[(2, 51)].quantity == Decimal("5")
+
+
+@pytest.mark.asyncio
+async def test_update_matches_lines_by_line_id_not_lot_id():
+    # lot_id carries a different value than the line id: matching must use line_id
+    raw = _make_raw()
+    raw.lines[0].lot_id = 555
+    entry_repo = FakeSupplyEntryRepo({1: raw})
+    fake_lot = FakeLotRepo({(1, "LOT-A"): _make_lot(1, "LOT-A", lot_id=50)})
+    fake_bal = FakeBalanceRepo({(1, 50): _make_balance(1, 50, "10")})
+    fake_txn = FakeTxnRepo()
+
+    use_case = UpdateSupplyEntryUseCase(entry_repo, FakeItemRepo(), fake_lot, fake_bal, fake_txn)
+    cmd = UpdateSupplyEntryCommand(
+        entry_id=1,
+        lines=[UpdateSupplyEntryLineCommand(line_id=101, item_id=1, quantity=Decimal("12"), unit_cost=Decimal("5"), expiration_date=_future(60), lot_code="LOT-A")],
+    )
+    await use_case.execute(cmd)
+
+    assert [l.id for l in entry_repo.updated_lines] == [101]
+    assert entry_repo.deleted_lines == []
+    assert entry_repo.added_lines == []
+    assert fake_bal.balances[(1, 50)].quantity == Decimal("12")

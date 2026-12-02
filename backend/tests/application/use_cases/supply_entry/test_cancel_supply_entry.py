@@ -28,7 +28,7 @@ class FakeSupplyEntryRepo:
         self.entries = entries
         self.cancelled = []
 
-    async def find_by_id(self, entry_id: int):
+    async def find_by_id(self, entry_id: int, for_update: bool = False):
         return self.entries.get(entry_id)
 
     async def set_cancelled(self, order_id, canceled_at, reason=None):
