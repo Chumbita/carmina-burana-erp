@@ -201,6 +201,7 @@ class SupplyEntryRepository(ISupplyEntryRepository):
                 expiration_date=line_model.expiration_date,
                 lot_code=line_model.lot_code,
                 lot_id=line_model.id,
+                line_id=line_model.id,
                 comment=line_model.comment,
             )
             for line_model, item_name, brand_name in line_rows

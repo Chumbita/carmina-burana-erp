@@ -61,8 +61,9 @@ class SupplyEntryLineDetailData:
     unit_cost: Decimal = Decimal("0")
     expiration_date: Optional[datetime] = None
     lot_code: Optional[str] = None
-    lot_id: Optional[int] = None
+    lot_id: Optional[int] = None  # legacy: holds supply_entry_line.id, kept for the API response
     comment: Optional[str] = None
+    line_id: Optional[int] = None  # supply_entry_line.id
 
 
 @dataclass

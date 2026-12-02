@@ -130,13 +130,9 @@ class UpdateSupplyEntryUseCase:
         incoming: list[UpdateSupplyEntryLineCommand],
         now: datetime,
     ) -> None:
-        # Mapa de líneas existentes por line_id (que viene como lot_id en DetailData)
-        existing_by_id: dict[int, object] = {}
-        for line in raw.lines:
-            # lot_id en DetailData es en realidad supply_entry_line.id (bug histórico)
-            line_id = line.lot_id
-            if line_id is not None:
-                existing_by_id[line_id] = line
+        existing_by_id: dict[int, object] = {
+            line.line_id: line for line in raw.lines if line.line_id is not None
+        }
 
         incoming_by_id: dict[int, UpdateSupplyEntryLineCommand] = {}
         new_lines: list[UpdateSupplyEntryLineCommand] = []
@@ -216,11 +212,11 @@ class UpdateSupplyEntryUseCase:
     async def _delete_existing_line(self, old, order_id: int, now: datetime) -> None:
         if not old.lot_code:
             # Sin lote, solo borrar línea
-            await self._supply_entry_repo.delete_line(old.lot_id)
+            await self._supply_entry_repo.delete_line(old.line_id)
             return
         lot = await self._lot_repo.find_by_item_and_code(old.item_id, old.lot_code)
         if lot is None or lot.id is None:
-            await self._supply_entry_repo.delete_line(old.lot_id)
+            await self._supply_entry_repo.delete_line(old.line_id)
             return
         # Revertir inventario: balance a 0
         bal = await self._balance_repo.get_by_lot(old.item_id, lot.id)
@@ -237,7 +233,7 @@ class UpdateSupplyEntryUseCase:
             await self._txn_repo.add(txn)
             bal.apply_delta(-old.quantity)
             await self._balance_repo.save(bal)
-        await self._supply_entry_repo.delete_line(old.lot_id)
+        await self._supply_entry_repo.delete_line(old.line_id)
 
     async def _update_existing_line(self, old, inc: UpdateSupplyEntryLineCommand, order_id: int, now: datetime) -> None:
         # Normalizar lot_code entrante
@@ -288,9 +284,8 @@ class UpdateSupplyEntryUseCase:
         # Actualizar línea de supply_entry
         from src.domain.entities.supply_entry import SupplyEntryLine
 
-        # Necesitamos el ID real de la línea (lot_id en DetailData)
         line_entity = SupplyEntryLine(
-            id=old.lot_id,
+            id=old.line_id,
             item_id=inc.item_id,
             quantity=inc.quantity,
             unit_cost=inc.unit_cost,
