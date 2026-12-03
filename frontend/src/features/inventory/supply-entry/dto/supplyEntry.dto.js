@@ -91,6 +91,14 @@ function buildSupplyEntryLinePayload(item) {
   }
 }
 
+function buildSupplyEntryUpdateLinePayload(item) {
+  return {
+    ...buildSupplyEntryLinePayload(item),
+    // En edición null comunica explícitamente que el usuario limpió el lote.
+    lot_code: item.batchNumber?.trim() || null,
+  }
+}
+
 /**
  * Convierte el form de react-hook-form al payload de POST /supply-entries.
  */
@@ -136,7 +144,7 @@ export function buildUpdateSupplyEntryPayload(formData, initialData) {
     ...payload,
     lines: (formData.items ?? []).map((item) => ({
       ...(item.lineId ? { line_id: item.lineId } : {}),
-      ...buildSupplyEntryLinePayload(item),
+      ...buildSupplyEntryUpdateLinePayload(item),
     })),
   }
 }
