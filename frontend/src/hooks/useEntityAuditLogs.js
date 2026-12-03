@@ -1,42 +1,45 @@
-import { useState, useEffect, useCallback } from "react"
-import { auditLogService } from "../services/auditLogService"
+import { useCallback, useState } from "react"
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query"
+
+import { auditLogService } from "@/lib/api/auditLogService"
+import { queryKeys } from "@/lib/query-keys"
 
 const PAGE_SIZE = 10
 
+/**
+ * Registro de actividad paginado de una entidad.
+ * `refetch` conserva la firma previa: vuelve a la primera página e invalida
+ * el historial de la entidad.
+ */
 export function useEntityAuditLogs(entityType, entityId) {
-  const [auditLogs, setAuditLogs] = useState([])
   const [page, setPage] = useState(1)
-  const [totalItems, setTotalItems] = useState(0)
-  const [totalPages, setTotalPages] = useState(0)
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState(null)
-  const [refreshKey, setRefreshKey] = useState(0)
+  const queryClient = useQueryClient()
 
-  useEffect(() => {
-    if (!entityType || !entityId) return
-
-    async function load() {
-      setIsLoading(true)
-      setError(null)
-      try {
-        const data = await auditLogService.getByEntity(entityType, entityId, page, PAGE_SIZE)
-        setAuditLogs(data.data)
-        setTotalItems(data.pagination.total_items)
-        setTotalPages(data.pagination.total_pages)
-      } catch (err) {
-        setError(err)
-      } finally {
-        setIsLoading(false)
-      }
-    }
-
-    load()
-  }, [entityType, entityId, page, refreshKey])
+  const auditLogsQuery = useQuery({
+    queryKey: queryKeys.auditLogs.entity(entityType, entityId, { page }),
+    queryFn: () => auditLogService.getByEntity(entityType, entityId, page, PAGE_SIZE),
+    enabled: Boolean(entityType && entityId),
+    placeholderData: keepPreviousData,
+  })
 
   const refetch = useCallback(() => {
     setPage(1)
-    setRefreshKey((key) => key + 1)
-  }, [])
+    return queryClient.invalidateQueries({
+      queryKey: queryKeys.auditLogs.entityHistory(entityType, entityId),
+    })
+  }, [queryClient, entityType, entityId])
 
-  return { auditLogs, isLoading, error, page, pageSize: PAGE_SIZE, totalItems, totalPages, changePage: setPage, refetch }
+  const data = auditLogsQuery.data
+
+  return {
+    auditLogs: data?.data ?? [],
+    isLoading: auditLogsQuery.isFetching,
+    error: auditLogsQuery.error ?? null,
+    page,
+    pageSize: PAGE_SIZE,
+    totalItems: data?.pagination?.total_items ?? 0,
+    totalPages: data?.pagination?.total_pages ?? 0,
+    changePage: setPage,
+    refetch,
+  }
 }

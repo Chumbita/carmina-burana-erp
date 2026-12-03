@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react'
 
-import { useNotificationContext } from './NotificationContext'
+import { useNotificationContext } from './notificationContext'
 
 const DEFAULT_DURATION_MS = 6000
 

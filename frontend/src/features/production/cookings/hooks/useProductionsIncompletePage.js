@@ -1,22 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from "react"
-import { productionService } from "../services/productionService"
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+
 import { useNotification } from "@/components/shared/notifications/useNotification"
-import { useLocationNotification } from "@/features/Inventario/gestion_insumos/hooks/useLocationNotification"
+import { useLocationNotification } from "@/features/inventory/supplies"
+import { queryKeys } from "@/lib/query-keys"
+import { productionService } from "../services/productionService"
 
 const PAGE_SIZE = 20
 
+/**
+ * Página de órdenes de producción pendientes ("en curso").
+ * El listado se cachea bajo `queryKeys.cookings.incomplete()` + filtros; las
+ * mutaciones (planificar/ejecutar/cancelar) invalidan producción, insumos e
+ * ítems para reflejar el descuento de stock al instante.
+ */
 export function useProductionsIncompletePage() {
   const notify = useNotification()
   useLocationNotification(notify)
+  const queryClient = useQueryClient()
 
-  const [data, setData] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
   const [page, setPage] = useState(1)
-  const [totalItems, setTotalItems] = useState(0)
-  const [totalPages, setTotalPages] = useState(0)
-  const [refreshKey, setRefreshKey] = useState(0)
-
   const [search, setSearch] = useState("")
   const [debouncedSearch, setDebouncedSearch] = useState("")
   const [sortBy, setSortBy] = useState("schedule_date")
@@ -30,63 +33,51 @@ export function useProductionsIncompletePage() {
     return () => clearTimeout(t)
   }, [search])
 
-  const fetchProductions = useCallback(async () => {
-    try {
-      setLoading(true)
-      setError(null)
-      const res = await productionService.getIncomplete({
-        page,
-        pageSize: PAGE_SIZE,
-        q: debouncedSearch || undefined,
-        sortBy,
-        sortOrder,
-      })
-      setData(res.data || [])
-      setTotalItems(res.pagination?.total_items ?? 0)
-      setTotalPages(res.pagination?.total_pages ?? 0)
-    } catch (err) {
-      setError(err)
-      setData([])
-    } finally {
-      setLoading(false)
-    }
-  }, [page, debouncedSearch, sortBy, sortOrder])
+  const listParams = {
+    page,
+    pageSize: PAGE_SIZE,
+    q: debouncedSearch || undefined,
+    sortBy,
+    sortOrder,
+  }
 
-  useEffect(() => {
-    fetchProductions()
-  }, [fetchProductions, refreshKey])
+  const productionsQuery = useQuery({
+    queryKey: [...queryKeys.cookings.incomplete(), listParams],
+    queryFn: () => productionService.getIncomplete(listParams),
+    placeholderData: keepPreviousData,
+  })
+
+  const invalidateProductionCaches = useCallback(
+    () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.cookings.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.supplies.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.items.all }),
+      ]).catch(() => {}),
+    [queryClient],
+  )
+
+  const planProduction = useMutation({
+    mutationFn: (payload) => productionService.plan(payload),
+    onSuccess: invalidateProductionCaches,
+  })
+
+  const executeProduction = useMutation({
+    mutationFn: ({ id, data }) => productionService.execute(id, data),
+    onSuccess: invalidateProductionCaches,
+  })
+
+  const cancelProductionMutation = useMutation({
+    mutationFn: (id) => productionService.cancel(id),
+    onSuccess: invalidateProductionCaches,
+  })
 
   const refresh = useCallback(() => {
     setPage(1)
-    setRefreshKey((k) => k + 1)
-  }, [])
+    queryClient.invalidateQueries({ queryKey: queryKeys.cookings.all })
+  }, [queryClient])
 
   const changePage = useCallback((next) => setPage(next), [])
-
-  async function handlePlanProduction(formData) {
-    const payload = {
-      item_id: formData.item_id,
-      bom_id: formData.bom_id,
-      planned_quantity: formData.planned_quantity,
-      schedule_date: formData.schedule_date || undefined,
-      description: formData.description || undefined,
-    }
-    const created = await productionService.plan(payload)
-    refresh()
-    notify.success("Orden de producción planificada", {
-      onClick: () => handleNotificationClick(created.id),
-    })
-    setOpenModal(false)
-    return created
-  }
-
-  async function handleExecuteProduction(order, producedData) {
-    return productionService.execute(order.id, producedData)
-  }
-
-  async function cancelProduction(id) {
-    return productionService.cancel(id)
-  }
 
   function handleNotificationClick(id) {
     if (id && tableRef.current) {
@@ -99,13 +90,40 @@ export function useProductionsIncompletePage() {
     }
   }
 
+  async function handlePlanProduction(formData) {
+    const payload = {
+      item_id: formData.item_id,
+      bom_id: formData.bom_id,
+      planned_quantity: formData.planned_quantity,
+      schedule_date: formData.schedule_date || undefined,
+      description: formData.description || undefined,
+    }
+    const created = await planProduction.mutateAsync(payload)
+    refresh()
+    notify.success("Orden de producción planificada", {
+      onClick: () => handleNotificationClick(created.id),
+    })
+    setOpenModal(false)
+    return created
+  }
+
+  async function handleExecuteProduction(order, producedData) {
+    return executeProduction.mutateAsync({ id: order.id, data: producedData })
+  }
+
+  async function cancelProduction(id) {
+    return cancelProductionMutation.mutateAsync(id)
+  }
+
+  const data = productionsQuery.data
+
   return {
-    data,
-    loading,
-    error,
+    data: data?.data ?? [],
+    loading: productionsQuery.isFetching,
+    error: productionsQuery.error ?? null,
     page,
-    totalItems,
-    totalPages,
+    totalItems: data?.pagination?.total_items ?? 0,
+    totalPages: data?.pagination?.total_pages ?? 0,
     pageSize: PAGE_SIZE,
     search,
     sortBy,

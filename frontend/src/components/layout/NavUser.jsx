@@ -1,5 +1,5 @@
 import { Navigate, useNavigate } from "react-router-dom";
-import { useAuth } from "@/app/providers/AuthContext";
+import { useAuth } from "@/features/auth";
 
 // Componentes shadcn
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/Avatar";
@@ -15,8 +15,8 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  useSidebar,
 } from "@/components/ui/Sidebar";
+import { useSidebar } from "@/components/ui/sidebarContext";
 
 // Iconos
 import {

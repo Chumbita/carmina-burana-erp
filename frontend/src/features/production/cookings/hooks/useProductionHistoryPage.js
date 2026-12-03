@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useState } from "react"
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+
+import { queryKeys } from "@/lib/query-keys"
 import { productionService } from "../services/productionService"
 
 const PAGE_SIZE = 20
@@ -21,14 +24,15 @@ export function todayStr() {
   return `${y}-${m}-${day}`
 }
 
+/**
+ * Historial de producciones paginado y filtrado.
+ * La key de cache NO incluye `dateTo` a propósito: solo `dateFrom` dispara el
+ * fetch (mismo comportamiento previo), y `dateTo` se envía al momento de pedir.
+ */
 export function useProductionHistoryPage() {
-  const [data, setData] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
+  const queryClient = useQueryClient()
+
   const [page, setPage] = useState(1)
-  const [totalItems, setTotalItems] = useState(0)
-  const [totalPages, setTotalPages] = useState(0)
-  const [refreshKey, setRefreshKey] = useState(0)
 
   const [search, setSearch] = useState("")
   const [debouncedSearch, setDebouncedSearch] = useState("")
@@ -47,41 +51,41 @@ export function useProductionHistoryPage() {
 
   const debouncedDateFrom = useDebounce(dateFrom, DATE_DEBOUNCE_MS)
 
-  const fetchHistory = useCallback(async () => {
-    try {
-      setLoading(true)
-      setError(null)
-      const res = await productionService.getHistory({
-        page,
-        pageSize: PAGE_SIZE,
-        q: debouncedSearch || undefined,
-        status: statusFilter !== "ALL" ? statusFilter : undefined,
-        dateField: debouncedDateFrom ? dateField : undefined,
-        dateFrom: debouncedDateFrom || undefined,
-        dateTo: debouncedDateFrom ? (dateTo || undefined) : undefined,
-        sortBy,
-        sortOrder,
-      })
-      setData(res.data || [])
-      setTotalItems(res.pagination?.total_items ?? 0)
-      setTotalPages(res.pagination?.total_pages ?? 0)
-    } catch (err) {
-      setError(err)
-      setData([])
-    } finally {
-      setLoading(false)
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- dateTo se excluye a propósito: solo dateFrom dispara fetch
-  }, [page, debouncedSearch, statusFilter, dateField, debouncedDateFrom, sortBy, sortOrder])
+  const filterParams = {
+    page,
+    pageSize: PAGE_SIZE,
+    q: debouncedSearch || undefined,
+    status: statusFilter !== "ALL" ? statusFilter : undefined,
+    dateField: debouncedDateFrom ? dateField : undefined,
+    dateFrom: debouncedDateFrom || undefined,
+    sortBy,
+    sortOrder,
+  }
 
-  useEffect(() => {
-    fetchHistory()
-  }, [fetchHistory, refreshKey])
+  const historyQuery = useQuery({
+    queryKey: queryKeys.cookings.history(filterParams),
+    queryFn: () =>
+      productionService.getHistory({
+        ...filterParams,
+        dateTo: debouncedDateFrom ? dateTo || undefined : undefined,
+      }),
+    placeholderData: keepPreviousData,
+  })
+
+  const discardMutation = useMutation({
+    mutationFn: ({ id, data }) => productionService.discard(id, data),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.cookings.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.supplies.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.items.all }),
+      ]).catch(() => {}),
+  })
 
   const refresh = useCallback(() => {
     setPage(1)
-    setRefreshKey((k) => k + 1)
-  }, [])
+    queryClient.invalidateQueries({ queryKey: queryKeys.cookings.all })
+  }, [queryClient])
 
   const changePage = useCallback((next) => setPage(next), [])
 
@@ -91,18 +95,20 @@ export function useProductionHistoryPage() {
   }, [])
 
   async function discardProduction(orderId, discardData) {
-    const updated = await productionService.discard(orderId, discardData)
+    const updated = await discardMutation.mutateAsync({ id: orderId, data: discardData })
     refresh()
     return updated
   }
 
+  const data = historyQuery.data
+
   return {
-    data,
-    loading,
-    error,
+    data: data?.data ?? [],
+    loading: historyQuery.isFetching,
+    error: historyQuery.error ?? null,
     page,
-    totalItems,
-    totalPages,
+    totalItems: data?.pagination?.total_items ?? 0,
+    totalPages: data?.pagination?.total_pages ?? 0,
     pageSize: PAGE_SIZE,
     search,
     statusFilter,

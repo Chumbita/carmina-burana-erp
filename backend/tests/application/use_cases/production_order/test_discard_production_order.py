@@ -54,7 +54,7 @@ class FakeProductionOrderRepository:
         self.order = order
         self.saved = None
 
-    async def get_by_id(self, order_id):
+    async def get_by_id(self, order_id, *, for_update=False):
         return self.order
 
     async def save(self, order):
@@ -187,7 +187,7 @@ async def test_discard_non_done_order_raises():
 @pytest.mark.asyncio
 async def test_discard_missing_order_raises():
     class EmptyRepository:
-        async def get_by_id(self, order_id):
+        async def get_by_id(self, order_id, *, for_update=False):
             return None
 
     use_case = DiscardProductionOrderUseCase(

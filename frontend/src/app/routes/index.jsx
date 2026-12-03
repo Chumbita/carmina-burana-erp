@@ -8,46 +8,54 @@ import AppLayout from "@/components/layout/AppLayout";
 import AuthGuard from "./guards/AuthGuard";
 import PublicGuard from "./guards/PublicGuard";
 
-// Paǵinas con lazy loading
+// Páginas con lazy loading
 const DashboardPage = lazy(
   () => import("@/features/dashboard/pages/DashboardPage"),
 );
 
 //insumos pages
 const SuppliesPage = lazy(
-  () => import("@/features/Inventario/gestion_insumos/pages/SuppliesPage"),
+  () => import("@/features/inventory/supplies/pages/SuppliesPage"),
 );
 
 const InventoryDashboardPage = lazy(
-  () => import("@/features/Inventario/dashboard/pages/InventoryDashboardPage"),
+  () => import("@/features/inventory/dashboard/pages/InventoryDashboardPage"),
 );
 
 const SupplyDetailPage = lazy(
-  () => import("@/features/Inventario/gestion_insumos/pages/SupplyDetailPage"),
+  () => import("@/features/inventory/supplies/pages/SupplyDetailPage"),
 );
 
 const PackagingSupplyDetailPage = lazy(() =>
-  import('@/features/Inventario/gestion_insumos/pages/PackagingSupplyDetailPage')
+  import('@/features/inventory/supplies/pages/PackagingSupplyDetailPage')
 );
 
 const SupplyEntryPage = lazy(() =>
-  import('@/features/Inventario/supply-entry/pages/SupplyEntryPage')
+  import('@/features/inventory/supply-entry/pages/SupplyEntryPage')
 );
 
 const SuppliersPage = lazy(() =>
-  import('@/features/Inventario/suppliers/pages/SuppliersPage')
+  import('@/features/inventory/suppliers').then((module) => ({
+    default: module.SuppliersPage,
+  })),
 );
 
 const SupplierDetailPage = lazy(() =>
-  import('@/features/Inventario/suppliers/pages/SupplierDetailPage')
+  import('@/features/inventory/suppliers').then((module) => ({
+    default: module.SupplierDetailPage,
+  })),
 );
 
 const BrandsPage = lazy(() =>
-  import('@/features/Inventario/brands/pages/BrandsPage')
+  import('@/features/inventory/brands').then((module) => ({
+    default: module.BrandsPage,
+  })),
 );
 
 const BrandDetailPage = lazy(() =>
-  import('@/features/Inventario/brands/pages/BrandDetailPage')
+  import('@/features/inventory/brands').then((module) => ({
+    default: module.BrandDetailPage,
+  })),
 );
 
 const ProductionPage = lazy(
@@ -60,7 +68,7 @@ const ProductionOrderDetailPage = lazy(
 
 const SupplyEntryDetailPage = lazy(
   () =>
-    import("@/features/Inventario/supply-entry/pages/SupplyEntryDetailPage"),
+    import("@/features/inventory/supply-entry/pages/SupplyEntryDetailPage"),
 );
 
 // BOM pages
@@ -73,11 +81,15 @@ const BomDetailPage = lazy(() =>
 )
 
 // Auth pages
-const LoginPage = lazy(() => import("@/features/auth/pages/LoginPage"));
+const LoginPage = lazy(() =>
+  import("@/features/auth").then((module) => ({ default: module.LoginPage })),
+);
 
 // User pages
-const UserSettingsPage = lazy(
-  () => import("@/features/user/pages/UserSettingsPage"),
+const UserSettingsPage = lazy(() =>
+  import("@/features/user").then((module) => ({
+    default: module.UserSettingsPage,
+  })),
 );
 
 // Error pages
@@ -174,7 +186,7 @@ export const router = createBrowserRouter([
     path: "/auth/login",
     element: (
       <PublicGuard>
-        <LoginPage />,
+        <LoginPage />
       </PublicGuard>
     ),
   },

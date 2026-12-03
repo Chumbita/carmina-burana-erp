@@ -1,21 +1,29 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useForm, useFieldArray } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { createBomSchema } from '../schemas/bom.schema'
 import { useItems } from '@/hooks/useItems'
-import { bomService } from '../services/bomService'
-
-function extractErrorMessage(err) {
-  if (err?.response?.data?.detail) return err.response.data.detail
-  if (err?.message) return err.message
-  return 'Error al guardar la fórmula'
-}
+import { bomService } from "@/lib/api/bomService"
+import { queryKeys } from '@/lib/query-keys'
+import {
+  DEFAULT_BOM_LINE,
+  buildBomPayload,
+  extractBomErrorMessage,
+  toBomEditFormValues,
+} from '../dto/bom.dto'
 
 export function useBomEdit(bom) {
   const [error, setError] = useState(null)
-  const newLinesRef = useRef(new Set())
-  const [newLineVersion, setNewLineVersion] = useState(0)
+  const queryClient = useQueryClient()
   const { items, loading: itemsLoading } = useItems()
+
+  // Los valores del formulario se derivan de la fórmula: cuando cambia la
+  // entidad (carga inicial o nueva versión) RHF reinicia el formulario.
+  const formValues = useMemo(
+    () => (bom ? toBomEditFormValues(bom) : undefined),
+    [bom],
+  )
 
   const {
     handleSubmit,
@@ -25,6 +33,7 @@ export function useBomEdit(bom) {
     formState: { isDirty, isValid },
   } = useForm({
     resolver: zodResolver(createBomSchema),
+    values: formValues,
     mode: 'onChange',
   })
 
@@ -33,75 +42,50 @@ export function useBomEdit(bom) {
     name: 'lines',
   })
 
-  useEffect(() => {
-    if (bom) {
-      newLinesRef.current = new Set()
-      const defaultValues = {
-        parent_item_id: bom.parent_item_id,
-        quantity: Number(bom.quantity) || 0,
-        uom_id: bom.bom_uom_id,
-        valid_from: bom.valid_from
-          ? new Date(bom.valid_from).toISOString().slice(0, 16)
-          : '',
-        lines: bom.lines.map((line) => ({
-          component_item_id: line.component_item_id,
-          quantity: Number(line.quantity) || 0,
-          uom: line.uom_id ?? null,
-        })),
-      }
-      reset(defaultValues)
-    }
-  }, [bom, reset])
-
   const handleAddLine = useCallback(() => {
-    append({ component_item_id: 0, quantity: 1, uom: null })
-    newLinesRef.current.add(fields.length)
-    setNewLineVersion((v) => v + 1)
-  }, [append, fields.length])
+    append({ ...DEFAULT_BOM_LINE, isNew: true })
+  }, [append])
 
   const handleRemoveLine = useCallback(
     (index) => {
       if (fields.length > 1) {
         remove(index)
-        const next = new Set()
-        for (const i of newLinesRef.current) {
-          if (i < index) next.add(i)
-          else if (i > index) next.add(i - 1)
-        }
-        newLinesRef.current = next
-        setNewLineVersion((v) => v + 1)
       }
     },
     [fields.length, remove],
   )
 
+  // Las líneas agregadas quedan marcadas en el propio valor de la línea; al
+  // reiniciarse el formulario las líneas de la fórmula no traen la marca.
   const isLineNew = useCallback(
-    (index) => newLinesRef.current.has(index),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [newLineVersion],
+    (index) => Boolean(fields[index]?.isNew),
+    [fields],
   )
+
+  // Guardar una edición crea una nueva versión de la fórmula: invalida el
+  // listado de BOMs (cambia la versión activa) y el catálogo de ítems.
+  const saveBom = useMutation({
+    mutationFn: (data) =>
+      bomService.create(buildBomPayload(data, { includeValidFrom: false })),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.boms.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.items.all }),
+      ]).catch(() => {}),
+  })
 
   const handleSave = useCallback(
     async (data) => {
       setError(null)
       try {
-        const response = await bomService.create({
-          parent_item_id: data.parent_item_id,
-          quantity: data.quantity,
-          uom_id: data.uom_id,
-          lines: data.lines.map((line) => ({
-            component_item_id: line.component_item_id,
-            quantity: line.quantity,
-            uom: line.uom || null,
-          })),
-        })
+        const response = await saveBom.mutateAsync(data)
         return { success: true, newId: response.id }
       } catch (err) {
-        setError(extractErrorMessage(err))
+        setError(extractBomErrorMessage(err))
         return { success: false }
       }
     },
-    [],
+    [saveBom],
   )
 
   return {

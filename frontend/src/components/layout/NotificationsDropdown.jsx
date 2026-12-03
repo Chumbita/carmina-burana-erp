@@ -1,4 +1,3 @@
-import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 // Componentes shadcn
@@ -10,62 +9,21 @@ import {
 import { Button } from "@/components/ui/Button";
 import { ScrollArea } from "@/components/ui/ScrollArea";
 
-// Iconoa
+// Iconos
 import { Bell, X } from "lucide-react";
-import { notificationService } from "./notificationService";
+import { useNotifications } from "@/hooks/useNotifications";
 
 export default function NotificationsDropdown() {
-  const [notifications, setNotifications] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  const loadNotifications = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const data = await notificationService.getAll();
-      setNotifications(data);
-      setError("");
-    } catch {
-      setError("No se pudieron cargar las notificaciones");
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadNotifications();
-  }, [loadNotifications]);
-
-  const unreadCount = notifications.filter((n) => !n.read).length;
-
-  const markAsRead = async (key) => {
-    setNotifications(
-      (current) => current.map((n) => (n.key === key ? { ...n, read: true } : n))
-    );
-    try {
-      await notificationService.markRead(key);
-    } catch {
-      setError("No se pudo marcar la notificación");
-    }
-  };
-
-  const markAllAsRead = async () => {
-    setNotifications((current) => current.map((n) => ({ ...n, read: true })));
-    try {
-      await notificationService.markAllRead();
-    } catch {
-      setError("No se pudieron marcar las notificaciones");
-    }
-  };
-
-  const deleteNotification = async (key) => {
-    setNotifications((current) => current.filter((n) => n.key !== key));
-    try {
-      await notificationService.dismiss(key);
-    } catch {
-      setError("No se pudo ocultar la notificación");
-    }
-  };
+  const {
+    notifications,
+    isLoading,
+    error,
+    unreadCount,
+    refetch,
+    markAsRead,
+    markAllAsRead,
+    dismiss,
+  } = useNotifications();
 
   const getTypeBadge = (type) => {
     switch (type) {
@@ -94,7 +52,7 @@ export default function NotificationsDropdown() {
   };
 
   return (
-    <DropdownMenu onOpenChange={(open) => open && loadNotifications()}>
+    <DropdownMenu onOpenChange={(open) => open && refetch()}>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" className="relative cursor-pointer">
           <Bell
@@ -214,7 +172,7 @@ export default function NotificationsDropdown() {
                             variant="ghost"
                             size="sm"
                             className="h-auto p-0"
-                            onClick={() => deleteNotification(notification.key)}
+                            onClick={() => dismiss(notification.key)}
                           >
                             <X className="h-3 w-3 text-muted-foreground hover:text-foreground" />
                           </Button>

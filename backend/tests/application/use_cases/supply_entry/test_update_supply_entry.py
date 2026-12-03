@@ -18,6 +18,7 @@ from src.domain.exceptions.supply_entry_exceptions import (
     SupplyEntryNotFound,
     SupplyEntryAlreadyCancelled,
     SupplyEntryItemsConsumed,
+    InvalidSupplyEntryData,
 )
 from src.domain.exceptions.item_exceptions import ItemNotFoundException
 from src.domain.exceptions.inventory_exceptions import DuplicateLotCodeError
@@ -335,6 +336,34 @@ async def test_update_blocked_when_consumed():
 
 
 @pytest.mark.asyncio
+async def test_rejected_line_edit_does_not_persist_header_or_stock():
+    raw = _make_raw()
+    entry_repo = FakeSupplyEntryRepo({1: raw})
+    fake_lot = FakeLotRepo({(1, "LOT-A"): _make_lot(1, "LOT-A", lot_id=50)})
+    fake_bal = FakeBalanceRepo({(1, 50): _make_balance(1, 50, "4")})
+    fake_txn = FakeTxnRepo()
+    use_case = UpdateSupplyEntryUseCase(
+        entry_repo, FakeItemRepo(), fake_lot, fake_bal, fake_txn
+    )
+
+    with pytest.raises(SupplyEntryItemsConsumed):
+        await use_case.execute(
+            UpdateSupplyEntryCommand(
+                entry_id=1,
+                description="MUST-NOT-PERSIST",
+                lines=[],
+            )
+        )
+
+    assert raw.description == "desc"
+    assert fake_bal.balances[(1, 50)].quantity == Decimal("4")
+    assert entry_repo.find_calls == [True]
+    assert entry_repo.updated_orders == []
+    assert entry_repo.updated_lines == []
+    assert fake_txn.added == []
+
+
+@pytest.mark.asyncio
 async def test_header_edit_allowed_when_consumed():
     raw = _make_raw()
     entry_repo = FakeSupplyEntryRepo({1: raw})
@@ -475,6 +504,117 @@ async def test_item_not_found_raises():
                 lines=[UpdateSupplyEntryLineCommand(item_id=99, quantity=Decimal("1"), unit_cost=Decimal("1"), expiration_date=_future(60))],
             )
         )
+
+
+@pytest.mark.asyncio
+async def test_unknown_line_id_rejected_before_any_mutation():
+    raw = _make_raw()
+    entry_repo = FakeSupplyEntryRepo({1: raw})
+    fake_txn = FakeTxnRepo()
+    use_case = UpdateSupplyEntryUseCase(
+        entry_repo, FakeItemRepo(), FakeLotRepo(), FakeBalanceRepo(), fake_txn
+    )
+
+    with pytest.raises(InvalidSupplyEntryData, match="line_id 999"):
+        await use_case.execute(
+            UpdateSupplyEntryCommand(
+                entry_id=1,
+                description="MUST-NOT-PERSIST",
+                lines=[
+                    UpdateSupplyEntryLineCommand(
+                        line_id=999,
+                        item_id=1,
+                        quantity=Decimal("10"),
+                        unit_cost=Decimal("5"),
+                        expiration_date=_future(60),
+                        lot_code="LOT-A",
+                    )
+                ],
+            )
+        )
+
+    assert raw.description == "desc"
+    assert entry_repo.updated_orders == []
+    assert entry_repo.updated_lines == []
+    assert entry_repo.added_lines == []
+    assert fake_txn.added == []
+
+
+@pytest.mark.asyncio
+async def test_auto_lot_codes_are_unique_for_repeated_item_additions():
+    raw = _make_raw()
+    entry_repo = FakeSupplyEntryRepo({1: raw})
+    fake_lot = FakeLotRepo({(1, "LOT-A"): _make_lot(1, "LOT-A", lot_id=50)})
+    fake_bal = FakeBalanceRepo({(1, 50): _make_balance(1, 50, "10")})
+    use_case = UpdateSupplyEntryUseCase(
+        entry_repo, FakeItemRepo(available_ids={1, 2}), fake_lot, fake_bal, FakeTxnRepo()
+    )
+
+    await use_case.execute(
+        UpdateSupplyEntryCommand(
+            entry_id=1,
+            lines=[
+                UpdateSupplyEntryLineCommand(
+                    line_id=101,
+                    item_id=1,
+                    quantity=Decimal("10"),
+                    unit_cost=Decimal("5"),
+                    expiration_date=_future(60),
+                    lot_code="LOT-A",
+                ),
+                UpdateSupplyEntryLineCommand(
+                    item_id=2,
+                    quantity=Decimal("2"),
+                    unit_cost=Decimal("3"),
+                    expiration_date=_future(60),
+                ),
+                UpdateSupplyEntryLineCommand(
+                    item_id=2,
+                    quantity=Decimal("4"),
+                    unit_cost=Decimal("3"),
+                    expiration_date=_future(60),
+                ),
+            ],
+        )
+    )
+
+    new_codes = [line.lot_code for line, _ in entry_repo.added_lines]
+    assert len(new_codes) == 2
+    assert len(set(new_codes)) == 2
+
+
+@pytest.mark.asyncio
+async def test_clearing_lot_code_updates_line_and_preserves_stock():
+    raw = _make_raw()
+    entry_repo = FakeSupplyEntryRepo({1: raw})
+    lot = _make_lot(1, "LOT-A", lot_id=50)
+    fake_lot = FakeLotRepo({(1, "LOT-A"): lot})
+    fake_bal = FakeBalanceRepo({(1, 50): _make_balance(1, 50, "10")})
+    use_case = UpdateSupplyEntryUseCase(
+        entry_repo, FakeItemRepo(), fake_lot, fake_bal, FakeTxnRepo()
+    )
+
+    await use_case.execute(
+        UpdateSupplyEntryCommand(
+            entry_id=1,
+            lines=[
+                UpdateSupplyEntryLineCommand(
+                    line_id=101,
+                    item_id=1,
+                    quantity=Decimal("10"),
+                    unit_cost=Decimal("5"),
+                    expiration_date=_future(60),
+                    lot_code=None,
+                )
+            ],
+        )
+    )
+
+    new_lot_code = entry_repo.updated_lines[-1].lot_code
+    assert new_lot_code != "LOT-A"
+    assert new_lot_code.startswith("LOT-")
+    assert fake_lot.lots[(1, new_lot_code)].id == 50
+    assert fake_bal.balances[(1, 50)].quantity == Decimal("10")
 
 
 # ── Review PR #116 ─────────────────────────────────────────────────

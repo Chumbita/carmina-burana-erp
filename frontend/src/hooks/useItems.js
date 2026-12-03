@@ -1,59 +1,42 @@
-import { useState, useEffect, useCallback } from "react";
-import { itemService } from "@/features/Inventario/items/services/itemService";
+import { useQuery } from "@tanstack/react-query";
 
+import { itemService } from "@/lib/api/itemService";
+import { queryKeys } from "@/lib/query-keys";
+
+const EMPTY_MANUFACTURABLE = { manufacturableItems: [] };
+
+/**
+ * useItems - Catálogo base de ítems (compartido por supplies, inputs y
+ * products). El cache y la deduplicación los gestiona TanStack Query.
+ */
 export function useItems() {
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const query = useQuery({
+    queryKey: queryKeys.items.options(),
+    queryFn: () => itemService.getOptions(),
+  });
 
-  useEffect(() => {
-    let mounted = true;
-
-    async function load() {
-      try {
-        const data = await itemService.getOptions();
-        if (mounted) setItems(data);
-      } catch (err) {
-        console.error("[useItems] Error fetching items:", err);
-        if (mounted) setError(err);
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    }
-
-    load();
-    return () => (mounted = false);
-  }, []);
-
-  return { items, loading, error };
+  return {
+    items: query.data ?? [],
+    loading: query.isPending,
+    error: query.error ?? null,
+  };
 }
 
+/**
+ * useManufacturableItems - Ítems fabricables con sus BOMs.
+ * Mantiene la firma previa: las opciones se expanden en la raíz del objeto
+ * retornado (`manufacturableItems`) junto a `loading`, `error` y `refetch`.
+ */
 export function useManufacturableItems() {
-  const [options, setOptions] = useState({ manufacturableItems: [] });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [refreshToken, setRefreshToken] = useState(0);
+  const query = useQuery({
+    queryKey: queryKeys.items.manufacturable(),
+    queryFn: () => itemService.getManufacturableItems(),
+  });
 
-  useEffect(() => {
-    let mounted = true;
-
-    async function load() {
-      try {
-        const data = await itemService.getManufacturableItems();
-        if (mounted) setOptions(data);
-      } catch (err) {
-        console.error("[useManufacturableItems] Error fetching items:", err);
-        if (mounted) setError(err);
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    }
-
-    load();
-    return () => (mounted = false);
-  }, [refreshToken]);
-
-  const refetch = useCallback(() => setRefreshToken((t) => t + 1), []);
-
-  return { ...options, loading, error, refetch };
+  return {
+    ...(query.data ?? EMPTY_MANUFACTURABLE),
+    loading: query.isPending,
+    error: query.error ?? null,
+    refetch: query.refetch,
+  };
 }

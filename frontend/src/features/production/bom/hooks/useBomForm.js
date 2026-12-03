@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 
 import { createBomSchema } from '../schemas/bom.schema'
 import { useItems, useManufacturableItems } from '@/hooks/useItems'
+import { DEFAULT_BOM_LINE, buildBomPayload, extractBomErrorMessage } from '../dto/bom.dto'
 
 function getDefaultValidFrom() {
   const now = new Date()
@@ -16,15 +17,7 @@ const DEFAULT_VALUES = {
   quantity: 1,
   uom_id: 0,
   valid_from: getDefaultValidFrom(),
-  lines: [
-    { component_item_id: 0, quantity: 1, uom: null },
-  ],
-}
-
-function extractErrorMessage(err) {
-  if (err?.response?.data?.detail) return err.response.data.detail
-  if (err?.message) return err.message
-  return 'Error al crear la fórmula'
+  lines: [{ ...DEFAULT_BOM_LINE }],
 }
 
 export function useBomForm(onSubmit) {
@@ -59,7 +52,7 @@ export function useBomForm(onSubmit) {
   })
 
   const handleAddLine = useCallback(() => {
-    append({ component_item_id: 0, quantity: 1, uom: null })
+    append({ ...DEFAULT_BOM_LINE })
   }, [append])
 
   const handleRemoveLine = useCallback((index) => {
@@ -72,20 +65,10 @@ export function useBomForm(onSubmit) {
     setError(null)
 
     try {
-      await onSubmit({
-        parent_item_id: data.parent_item_id,
-        quantity: data.quantity,
-        uom_id: data.uom_id,
-        valid_from: data.valid_from || null,
-        lines: data.lines.map(line => ({
-          component_item_id: line.component_item_id,
-          quantity: line.quantity,
-          uom: line.uom || null,
-        })),
-      })
+      await onSubmit(buildBomPayload(data))
       reset()
     } catch (err) {
-      setError(extractErrorMessage(err))
+      setError(extractBomErrorMessage(err, 'Error al crear la fórmula'))
     }
   }, [onSubmit, reset])
 

@@ -1,15 +1,8 @@
 import { FilterBar } from "@/components/shared/FilterBar"
 import { TablePagination } from "@/components/shared/TablePagination"
 import { useProductionHistoryPage, todayStr } from "../hooks/useProductionHistoryPage"
+import { ProductionHistoryDateFilters } from "../components/ProductionHistoryDateFilters"
 import { ProductionHistoryTable } from "../components/ProductionHistoryTable"
-import { Input } from "@/components/ui/Input"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/Select"
 
 export default function ProductionHistoryPage() {
   const {
@@ -102,38 +95,14 @@ export default function ProductionHistoryPage() {
         />
       </header>
 
-      <div className="flex items-center gap-3">
-        <div className="flex items-center gap-2">
-          <label className="text-sm text-muted-foreground whitespace-nowrap">Filtrar por:</label>
-          <Select value={dateField} onValueChange={handleDateFieldChange}>
-            <SelectTrigger className="w-[180px]">
-              <SelectValue placeholder="Seleccionar criterio" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="schedule_date">Fecha programada</SelectItem>
-              <SelectItem value="completed_at">Fecha completada</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="flex items-center gap-2">
-          <label className="text-sm text-muted-foreground whitespace-nowrap">Desde:</label>
-          <Input
-            type="date"
-            value={dateFrom}
-            onChange={handleDateFromChange}
-            disabled={!dateField}
-          />
-        </div>
-        <div className="flex items-center gap-2">
-          <label className="text-sm text-muted-foreground whitespace-nowrap">Hasta:</label>
-          <Input
-            type="date"
-            value={dateTo}
-            onChange={handleDateToChange}
-            disabled={!dateField}
-          />
-        </div>
-      </div>
+      <ProductionHistoryDateFilters
+        dateField={dateField}
+        dateFrom={dateFrom}
+        dateTo={dateTo}
+        onDateFieldChange={handleDateFieldChange}
+        onDateFromChange={handleDateFromChange}
+        onDateToChange={handleDateToChange}
+      />
 
       <div className={loading ? "opacity-60 pointer-events-none transition-opacity" : ""}>
         {loading ? (

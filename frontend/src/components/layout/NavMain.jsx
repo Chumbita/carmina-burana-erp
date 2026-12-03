@@ -16,8 +16,8 @@ import {
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
-  useSidebar,
 } from "@/components/ui/Sidebar"
+import { useSidebar } from "@/components/ui/sidebarContext"
 
 // Iconos
 import { ChevronRight } from "lucide-react";

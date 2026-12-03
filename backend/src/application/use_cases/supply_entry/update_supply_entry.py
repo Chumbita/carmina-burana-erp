@@ -25,6 +25,7 @@ from src.domain.exceptions.supply_entry_exceptions import (
     SupplyEntryNotFound,
     SupplyEntryAlreadyCancelled,
     SupplyEntryItemsConsumed,
+    InvalidSupplyEntryData,
 )
 from src.domain.value_objects.supply_entry_status import SupplyEntryStatus
 from src.domain.value_objects.inventory_transaction_enums import TransactionType
@@ -65,6 +66,7 @@ class UpdateSupplyEntryUseCase:
         # La cabecera no mueve stock, así que se puede editar igual.
         if command.lines is not None:
             await self._validate_not_consumed(raw)
+            self._validate_line_ids(raw, command.lines)
 
         # Actualizar cabecera si viene alguno de esos campos
         await self._update_header(raw, command, now)
@@ -76,12 +78,25 @@ class UpdateSupplyEntryUseCase:
         updated = await self._supply_entry_repo.find_by_id(command.entry_id)
         return self._build_response(updated)
 
+    def _validate_line_ids(self, raw, incoming: list[UpdateSupplyEntryLineCommand]) -> None:
+        existing_ids = {
+            line.line_id for line in raw.lines if line.line_id is not None
+        }
+        for inc in incoming:
+            if inc.line_id is not None and inc.line_id not in existing_ids:
+                raise InvalidSupplyEntryData(
+                    f"line_id {inc.line_id} does not belong to entry {raw.id}"
+                )
+
+    async def _find_line_lot(self, line):
+        if line.lot_code:
+            return await self._lot_repo.find_by_item_and_code(line.item_id, line.lot_code)
+        return None
+
     async def _validate_not_consumed(self, raw) -> None:
         consumed: list[str] = []
         for line in raw.lines:
-            if not line.lot_code:
-                continue
-            lot = await self._lot_repo.find_by_item_and_code(line.item_id, line.lot_code)
+            lot = await self._find_line_lot(line)
             if lot is None or lot.id is None:
                 continue
             balance = await self._balance_repo.get_by_lot(line.item_id, lot.id)
@@ -139,16 +154,10 @@ class UpdateSupplyEntryUseCase:
         incoming_by_id: dict[int, UpdateSupplyEntryLineCommand] = {}
         new_lines: list[UpdateSupplyEntryLineCommand] = []
         for inc in incoming:
-            if inc.line_id is not None and inc.line_id in existing_by_id:
+            if inc.line_id is not None:
                 incoming_by_id[inc.line_id] = inc
             else:
-                # Si trae line_id que no existe, tratar como nueva
-                if inc.line_id is not None and inc.line_id not in existing_by_id:
-                    new_lines.append(inc)
-                elif inc.line_id is None:
-                    new_lines.append(inc)
-                else:
-                    incoming_by_id[inc.line_id] = inc
+                new_lines.append(inc)
 
         # Líneas a eliminar: existentes que no están en incoming
         to_delete = [lid for lid in existing_by_id.keys() if lid not in incoming_by_id]
@@ -199,9 +208,7 @@ class UpdateSupplyEntryUseCase:
             await self._create_new_line(inc, raw.id, now)
 
     async def _ensure_can_remove(self, old, order_id: int) -> None:
-        if not old.lot_code:
-            return
-        lot = await self._lot_repo.find_by_item_and_code(old.item_id, old.lot_code)
+        lot = await self._find_line_lot(old)
         if lot is None or lot.id is None:
             return
         bal = await self._balance_repo.get_by_lot(old.item_id, lot.id)
@@ -212,11 +219,7 @@ class UpdateSupplyEntryUseCase:
             raise SupplyEntryItemsConsumed(order_id, [old.lot_code])
 
     async def _delete_existing_line(self, old, order_id: int, now: datetime) -> None:
-        if not old.lot_code:
-            # Sin lote, solo borrar línea
-            await self._supply_entry_repo.delete_line(old.line_id)
-            return
-        lot = await self._lot_repo.find_by_item_and_code(old.item_id, old.lot_code)
+        lot = await self._find_line_lot(old)
         if lot is None or lot.id is None:
             await self._supply_entry_repo.delete_line(old.line_id)
             return
@@ -238,12 +241,12 @@ class UpdateSupplyEntryUseCase:
         await self._supply_entry_repo.delete_line(old.line_id)
 
     async def _update_existing_line(self, old, inc: UpdateSupplyEntryLineCommand, order_id: int, now: datetime) -> None:
-        # Normalizar lot_code entrante
+        # Un código vacío retira el valor manual y regenera identidad automática.
         new_lot_code = inc.lot_code.strip().upper() if inc.lot_code else None
         old_lot_code = old.lot_code
 
-        # Si lot_code cambia, validar duplicado y actualizar lote
-        lot = await self._lot_repo.find_by_item_and_code(old.item_id, old_lot_code) if old_lot_code else None
+        # Resolver por el código persistido antes de cualquier renombre
+        lot = await self._find_line_lot(old)
 
         # Delta de cantidad
         delta = inc.quantity - old.quantity
@@ -275,7 +278,11 @@ class UpdateSupplyEntryUseCase:
             if new_exp != lot.expiration_date:
                 lot.expiration_date = new_exp
                 needs_lot_save = True
-            if new_lot_code and new_lot_code != old_lot_code:
+            if new_lot_code is None:
+                new_lot_code = await self._generate_unique_lot_code(
+                    inc.item_id, order_id, now
+                )
+            if new_lot_code != old_lot_code:
                 if await self._lot_repo.exists_by_code(inc.item_id, new_lot_code):
                     raise DuplicateLotCodeError(inc.item_id, new_lot_code)
                 lot.lot_code = new_lot_code
@@ -292,10 +299,9 @@ class UpdateSupplyEntryUseCase:
             quantity=inc.quantity,
             unit_cost=inc.unit_cost,
             expiration_date=self._naive(inc.expiration_date),
-            lot_code=new_lot_code if new_lot_code is not None else old_lot_code,
+            lot_code=new_lot_code,
             comment=inc.comment,
         )
-        # Omitir validación de fecha pasada si es la misma que tenía
         await self._supply_entry_repo.update_line(line_entity)
 
     async def _create_new_line(self, inc: UpdateSupplyEntryLineCommand, order_id: int, now: datetime) -> None:
@@ -305,7 +311,9 @@ class UpdateSupplyEntryUseCase:
             if await self._lot_repo.exists_by_code(inc.item_id, lot_code):
                 raise DuplicateLotCodeError(inc.item_id, lot_code)
         else:
-            lot_code = self._build_lot_code(order_id, inc.item_id, now)
+            lot_code = await self._generate_unique_lot_code(
+                inc.item_id, order_id, now
+            )
 
         exp = self._naive(inc.expiration_date)
         lot = InventoryLot.create(
@@ -350,9 +358,16 @@ class UpdateSupplyEntryUseCase:
         if item is None:
             raise ItemNotFoundException(item_id)
 
-    @staticmethod
-    def _build_lot_code(order_id: int, item_id: int, now: datetime) -> str:
-        return f"LOT-{now.strftime('%Y%m%d')}-{order_id}-{item_id}"
+    async def _generate_unique_lot_code(
+        self, item_id: int, order_id: int, now: datetime
+    ) -> str:
+        base_code = f"LOT-{now.strftime('%Y%m%d')}-{order_id}-{item_id}"
+        lot_code = base_code
+        suffix = 1
+        while await self._lot_repo.exists_by_code(item_id, lot_code):
+            suffix += 1
+            lot_code = f"{base_code}-{suffix}"
+        return lot_code
 
     @staticmethod
     def _build_response(raw) -> SupplyEntryDetailResponse:
