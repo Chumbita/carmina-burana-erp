@@ -25,13 +25,18 @@ export const kegService = {
     await privateClient.delete(ENDPOINTS.KEGS.CONFIG_ENTRY(catalog, id))
   },
 
-  getFillableLots: async () => {
-    const response = await privateClient.get(ENDPOINTS.KEGS.FILLABLE_LOTS)
+  list: async (params) => {
+    const response = await privateClient.get(ENDPOINTS.KEGS.LIST, { params })
     return response.data
   },
 
-  fill: async (data) => {
-    const response = await privateClient.post(ENDPOINTS.KEGS.FILL, data)
+  register: async (data) => {
+    const response = await privateClient.post(ENDPOINTS.KEGS.REGISTER, data)
+    return response.data
+  },
+
+  changeState: async (data) => {
+    const response = await privateClient.patch(ENDPOINTS.KEGS.CHANGE_STATE, data)
     return response.data
   },
 }

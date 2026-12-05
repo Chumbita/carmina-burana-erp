@@ -106,7 +106,8 @@ export const ENDPOINTS = {
   KEGS: {
     CONFIG: (catalog) => `/kegs/config/${catalog}`,
     CONFIG_ENTRY: (catalog, id) => `/kegs/config/${catalog}/${id}`,
-    FILLABLE_LOTS: '/kegs/fillable-lots',
-    FILL: '/kegs/fill',
+    LIST: '/kegs',
+    REGISTER: '/kegs',
+    CHANGE_STATE: '/kegs/state',
   },
 };
