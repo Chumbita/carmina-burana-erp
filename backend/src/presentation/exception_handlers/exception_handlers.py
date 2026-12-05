@@ -38,6 +38,11 @@ from src.domain.exceptions.production_exceptions import (
     InsufficientStockForProductionException,
 )
 
+from src.domain.exceptions.keg_exceptions import (
+    DuplicateKegCatalogEntryError,
+    KegCatalogEntryNotFoundError,
+)
+
 
 def register_exception_handlers(app: FastAPI) -> None:
 
@@ -172,3 +177,14 @@ def register_exception_handlers(app: FastAPI) -> None:
                 }
             }
         )
+
+    # ======================
+    # KEG EXCEPTIONS
+    # ======================
+    @app.exception_handler(DuplicateKegCatalogEntryError)
+    async def duplicate_keg_catalog_entry_handler(request: Request, exc: DuplicateKegCatalogEntryError):
+        return JSONResponse(status_code=409, content={"detail": str(exc)})
+
+    @app.exception_handler(KegCatalogEntryNotFoundError)
+    async def keg_catalog_entry_not_found_handler(request: Request, exc: KegCatalogEntryNotFoundError):
+        return JSONResponse(status_code=404, content={"detail": str(exc)})
