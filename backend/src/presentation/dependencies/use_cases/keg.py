@@ -9,7 +9,11 @@ from dataclasses import dataclass
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.application.use_cases.keg.fill_kegs import ListFillableLotsUseCase
+from src.application.use_cases.keg.fill_kegs import (
+    FillKegsUseCase,
+    ListFillableLotsUseCase,
+    RecommendKegFillUseCase,
+)
 from src.application.use_cases.keg.manage_keg_catalog import (
     CreateKegCatalogEntryUseCase,
     DeactivateKegCatalogEntryUseCase,
@@ -87,3 +91,19 @@ def get_change_kegs_state_use_case(session: AsyncSession = Depends(get_db)) -> C
 
 def get_list_fillable_lots_use_case(session: AsyncSession = Depends(get_db)) -> ListFillableLotsUseCase:
     return ListFillableLotsUseCase(FillableLotReader(session))
+
+
+def get_recommend_keg_fill_use_case(session: AsyncSession = Depends(get_db)) -> RecommendKegFillUseCase:
+    return RecommendKegFillUseCase(
+        KegRepository(session), FillableLotReader(session), _catalog_repository(session, "capacities")
+    )
+
+
+def get_fill_kegs_use_case(session: AsyncSession = Depends(get_db)) -> FillKegsUseCase:
+    return FillKegsUseCase(
+        kegs=KegRepository(session),
+        lots=FillableLotReader(session),
+        states=_catalog_repository(session, "states"),
+        locations=_catalog_repository(session, "locations"),
+        capacities=_catalog_repository(session, "capacities"),
+    )

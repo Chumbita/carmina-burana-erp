@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import List, Literal, Optional
 
@@ -89,3 +89,32 @@ class FillableLotResponse(BaseModel):
     item_name: str
     produced_quantity: Decimal
     uom_symbol: str
+
+
+class FillKegsItem(BaseModel):
+    capacity_id: int
+    quantity: int = Field(ge=0, le=MAX_KEGS_PER_REQUEST)
+
+
+class FillKegsRequest(BaseModel):
+    lot_id: int
+    transfer_date: date
+    state_id: int
+    location_id: int
+    items: List[FillKegsItem] = Field(min_length=1, max_length=20)
+
+
+class KegFillLineResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    capacity_id: int
+    liters: Decimal
+    available_codes: List[str]
+    recommended: int
+
+
+class KegFillPlanResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    lot: FillableLotResponse
+    lines: List[KegFillLineResponse]
