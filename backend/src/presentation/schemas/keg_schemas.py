@@ -1,0 +1,120 @@
+from datetime import date, datetime
+from decimal import Decimal
+from typing import List, Literal, Optional
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from src.application.use_cases.keg.manage_kegs import MAX_KEGS_PER_REQUEST
+
+
+# ── Requests ──────────────────────────────────────────────────────────
+
+class _NamedCatalogRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+
+
+class KegStateRequest(_NamedCatalogRequest):
+    is_fillable: bool = False
+
+
+class KegLocationRequest(_NamedCatalogRequest):
+    kind: Literal["own", "client", "event"] = "own"
+
+
+class KegCapacityRequest(BaseModel):
+    liters: Decimal = Field(gt=0, le=1000, max_digits=6, decimal_places=2)
+
+
+# ── Responses ─────────────────────────────────────────────────────────
+
+class KegCatalogResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    is_active: bool
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    deleted_at: Optional[datetime] = None
+
+
+class KegStateResponse(KegCatalogResponse):
+    is_fillable: bool
+
+
+class KegLocationResponse(KegCatalogResponse):
+    kind: str
+
+
+class KegCapacityResponse(KegCatalogResponse):
+    liters: Decimal
+
+
+# ── Fleet ─────────────────────────────────────────────────────────────
+
+
+class RegisterKegsRequest(BaseModel):
+    quantity: int = Field(ge=1, le=MAX_KEGS_PER_REQUEST)
+    capacity_id: int
+    state_id: int
+    location_id: int
+
+
+class ChangeKegsStateRequest(BaseModel):
+    keg_ids: List[int] = Field(min_length=1, max_length=MAX_KEGS_PER_REQUEST)
+    state_id: int
+
+
+class KegResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    code: str
+    capacity_id: int
+    state_id: int
+    location_id: int
+    is_active: bool
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+
+
+# ── Filling ───────────────────────────────────────────────────────────
+
+class FillableLotResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    lot_id: int
+    lot_code: str
+    production_order_id: int
+    item_name: str
+    produced_quantity: Decimal
+    uom_symbol: str
+
+
+class FillKegsItem(BaseModel):
+    capacity_id: int
+    quantity: int = Field(ge=0, le=MAX_KEGS_PER_REQUEST)
+
+
+class FillKegsRequest(BaseModel):
+    lot_id: int
+    transfer_date: date
+    state_id: int
+    location_id: int
+    items: List[FillKegsItem] = Field(min_length=1, max_length=20)
+
+
+class KegFillLineResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    capacity_id: int
+    liters: Decimal
+    available_codes: List[str]
+    recommended: int
+
+
+class KegFillPlanResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    lot: FillableLotResponse
+    lines: List[KegFillLineResponse]
