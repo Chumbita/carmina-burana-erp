@@ -57,6 +57,9 @@ class KegCatalogEntry:
 class KegState(KegCatalogEntry):
     label: ClassVar[str] = "keg state"
 
+    # Kegs in a fillable state (e.g. "Listo para llenar") are offered when filling a lot.
+    is_fillable: bool = False
+
 
 @dataclass
 class KegLocation(KegCatalogEntry):

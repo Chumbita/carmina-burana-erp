@@ -20,3 +20,16 @@ class LotAlreadyFilledError(Exception):
     def __init__(self, lot_id: int) -> None:
         self.lot_id = lot_id
         super().__init__(f"Lot '{lot_id}' has already been filled into kegs.")
+
+
+class KegNotFoundError(Exception):
+    def __init__(self, keg_id: int) -> None:
+        self.keg_id = keg_id
+        super().__init__(f"The keg with id '{keg_id}' was not found.")
+
+
+class KegCodeTakenError(Exception):
+    """Another registration took the same codes first; retrying picks the next free ones."""
+
+    def __init__(self) -> None:
+        super().__init__("Those keg codes were just taken by another registration. Try again.")

@@ -1,38 +1,38 @@
 # ══════════════════════════════════════════════════════════════════════════════
 # KEG ENTITIES
-# A keg is one physical unit filled from a production lot.
+# A keg is one physical unit of the fleet. Its code is fixed for life; the lot
+# it holds changes with every fill.
 # ══════════════════════════════════════════════════════════════════════════════
 
-import re
 from dataclasses import dataclass, field
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
 from decimal import Decimal
-from typing import List, Optional
+from typing import Optional
 
 
-def keg_code_prefix(lot_code: str) -> str:
-    """Lot code reduced to letters, digits and dashes, so the keg code fits in a URL (QR)."""
-    return re.sub(r"[^A-Za-z0-9]+", "-", lot_code).strip("-")
+def _utcnow() -> datetime:
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
-def keg_codes(prefix: str, count: int, start: int = 1) -> List[str]:
-    """Temporary ID per fill cycle: `<prefix>-NN` (decision D1 is still open)."""
-    return [f"{prefix}-{n:02d}" for n in range(start, start + count)]
+def keg_code(number: int) -> str:
+    """Fixed fleet code: global sequence `B-001`, `B-002`… (decision D8)."""
+    return f"B-{number:03d}"
 
 
 @dataclass
 class Keg:
     code: str
-    lot_id: int
-    production_order_id: int
     capacity_id: int
     state_id: int
     location_id: int
-    transfer_date: date
-    created_at: datetime = field(
-        default_factory=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
-    )
+    is_active: bool = True
+    created_at: datetime = field(default_factory=_utcnow)
+    updated_at: Optional[datetime] = None
     id: Optional[int] = None
+
+    def change_state(self, state_id: int) -> None:
+        self.state_id = state_id
+        self.updated_at = _utcnow()
 
 
 @dataclass(frozen=True)
