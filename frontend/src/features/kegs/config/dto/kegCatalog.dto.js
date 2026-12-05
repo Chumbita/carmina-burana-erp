@@ -1,10 +1,10 @@
-// Catálogos configurables del módulo de barriles. El orden importa:
-// el primer registro activo es el valor por defecto al llenar barriles.
+// Catálogos configurables del módulo de barriles. El primer registro activo
+// es el valor por defecto en los selects.
 export const KEG_CATALOGS = [
   {
     key: 'states',
     title: 'Estados',
-    description: 'Ciclo de vida del barril. El primero es el estado inicial al llenarlo.',
+    description: 'Ciclo de vida del barril. Los aptos para llenar se ofrecen al embarrilar.',
     placeholder: 'Nuevo estado',
   },
   {

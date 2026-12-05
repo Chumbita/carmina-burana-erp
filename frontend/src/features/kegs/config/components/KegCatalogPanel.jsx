@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check, MoreHorizontal, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { Check, CircleCheck, CircleOff, MoreHorizontal, Pencil, Plus, Trash2, X } from 'lucide-react'
 
 import { useNotification } from '@/components/shared/notifications/useNotification'
 import {
@@ -112,6 +112,10 @@ export function KegCatalogPanel({ catalog }) {
       { onSuccess: () => setEditingId(null), onError }
     )
 
+  // Sends the name too: the update request requires it.
+  const toggleFillable = (entry) =>
+    update.mutate({ id: entry.id, data: { name: entry.name, is_fillable: !entry.is_fillable } }, { onError })
+
   const handleDelete = () =>
     remove.mutate(pendingDelete.id, {
       onSuccess: () => setPendingDelete(null),
@@ -142,7 +146,7 @@ export function KegCatalogPanel({ catalog }) {
 
         {entries.length > 0 && (
           <ul className="divide-y rounded-md border">
-            {entries.map((entry, index) => (
+            {entries.map((entry) => (
               <li key={entry.id} className="flex min-h-11 items-center gap-2 px-3 py-1.5">
                 {editingId === entry.id ? (
                   <div className="flex-1">
@@ -158,9 +162,7 @@ export function KegCatalogPanel({ catalog }) {
                 ) : (
                   <>
                     <span className="flex-1 text-sm font-medium">{entry.name}</span>
-                    {index === 0 && catalog.key === 'states' && (
-                      <Badge variant="secondary">Inicial</Badge>
-                    )}
+                    {entry.is_fillable && <Badge variant="secondary">Apto para llenar</Badge>}
                     {catalog.hasKind && (
                       <Badge variant="outline">{locationKindLabel(entry.kind)}</Badge>
                     )}
@@ -175,6 +177,12 @@ export function KegCatalogPanel({ catalog }) {
                           <Pencil />
                           Editar
                         </DropdownMenuItem>
+                        {catalog.key === 'states' && (
+                          <DropdownMenuItem onSelect={() => toggleFillable(entry)}>
+                            {entry.is_fillable ? <CircleOff /> : <CircleCheck />}
+                            {entry.is_fillable ? 'Quitar apto para llenar' : 'Marcar apto para llenar'}
+                          </DropdownMenuItem>
+                        )}
                         <DropdownMenuItem variant="destructive" onSelect={() => setPendingDelete(entry)}>
                           <Trash2 />
                           Desactivar
