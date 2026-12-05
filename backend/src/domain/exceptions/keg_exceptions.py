@@ -33,3 +33,19 @@ class KegCodeTakenError(Exception):
 
     def __init__(self) -> None:
         super().__init__("Those keg codes were just taken by another registration. Try again.")
+
+
+class NotEnoughKegsError(Exception):
+    def __init__(self, liters, requested: int, available: int) -> None:
+        self.requested = requested
+        self.available = available
+        super().__init__(
+            f"{requested} kegs of {liters.normalize():f} L were requested but only {available} are available."
+        )
+
+
+class KegsTakenError(Exception):
+    """Another fill took some of the same kegs first; retrying picks other available ones."""
+
+    def __init__(self) -> None:
+        super().__init__("Some of those kegs were just filled by someone else. Try again.")
