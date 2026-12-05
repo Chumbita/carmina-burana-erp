@@ -4,11 +4,20 @@ from fastapi import APIRouter, Depends, status
 from pydantic import BaseModel
 
 from src.presentation.dependencies.auth import get_current_user
-from src.presentation.dependencies.use_cases.keg import KegCatalogUseCases, keg_catalog_use_cases
+from src.application.use_cases.keg.fill_kegs import FillKegsUseCase, ListFillableLotsUseCase
+from src.presentation.dependencies.use_cases.keg import (
+    KegCatalogUseCases,
+    get_fill_kegs_use_case,
+    get_list_fillable_lots_use_case,
+    keg_catalog_use_cases,
+)
 from src.presentation.schemas.keg_schemas import (
     KegCapacityRequest,
     KegCapacityResponse,
     KegCatalogResponse,
+    FillableLotResponse,
+    FillKegsRequest,
+    KegResponse,
     KegLocationRequest,
     KegLocationResponse,
     KegStateRequest,
@@ -57,3 +66,13 @@ def _register_catalog(
 _register_catalog("states", KegStateRequest, KegCatalogResponse)
 _register_catalog("locations", KegLocationRequest, KegLocationResponse)
 _register_catalog("capacities", KegCapacityRequest, KegCapacityResponse)
+
+
+@keg_router.get("/fillable-lots", response_model=List[FillableLotResponse])
+async def list_fillable_lots(uc: ListFillableLotsUseCase = Depends(get_list_fillable_lots_use_case)):
+    return await uc.execute()
+
+
+@keg_router.post("/fill", response_model=List[KegResponse], status_code=status.HTTP_201_CREATED)
+async def fill_kegs(body: FillKegsRequest, uc: FillKegsUseCase = Depends(get_fill_kegs_use_case)):
+    return await uc.execute(body.model_dump())
