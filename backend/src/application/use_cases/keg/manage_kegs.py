@@ -10,6 +10,7 @@ from src.domain.entities.keg_catalog import KegCapacity, KegCatalogEntry, KegLoc
 from src.domain.exceptions.keg_exceptions import KegCatalogEntryNotFoundError, KegNotFoundError
 from src.domain.repositories.keg_catalog_repository import IKegCatalogRepository
 from src.domain.repositories.keg_repository import IKegRepository
+from src.shared.pagination import Page, PaginationParams
 
 MAX_KEGS_PER_REQUEST = 500
 
@@ -65,8 +66,9 @@ class ListKegsUseCase:
     def __init__(self, kegs: IKegRepository) -> None:
         self._kegs = kegs
 
-    async def execute(self, filters: dict) -> List[Keg]:
-        return await self._kegs.list(**filters)
+    async def execute(self, filters: dict, params: PaginationParams) -> Page[Keg]:
+        kegs, total = await self._kegs.list_page(offset=params.offset, limit=params.limit, **filters)
+        return Page(items=kegs, total_items=total, params=params)
 
 
 class ChangeKegsStateUseCase:
