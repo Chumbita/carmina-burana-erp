@@ -52,6 +52,12 @@ const KegConfigPage = lazy(() =>
   })),
 );
 
+const KegFillPage = lazy(() =>
+  import('@/features/kegs/fill').then((module) => ({
+    default: module.KegFillPage,
+  })),
+);
+
 const BrandsPage = lazy(() =>
   import('@/features/inventory/brands').then((module) => ({
     default: module.BrandsPage,
@@ -181,6 +187,10 @@ export const router = createBrowserRouter([
       {
         path: "/produccion/cocciones/:orderId",
         element: <ProductionOrderDetailPage />,
+      },
+      {
+        path: "/barriles/embarrilar",
+        element: <KegFillPage />,
       },
       {
         path: "/barriles/configuracion",
