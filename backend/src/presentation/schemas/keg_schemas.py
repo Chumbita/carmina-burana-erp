@@ -1,17 +1,23 @@
-from datetime import date, datetime
+from datetime import datetime
 from decimal import Decimal
 from typing import List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from src.application.use_cases.keg.manage_kegs import MAX_KEGS_PER_REQUEST
+
 
 # ── Requests ──────────────────────────────────────────────────────────
 
-class KegStateRequest(BaseModel):
+class _NamedCatalogRequest(BaseModel):
     name: str = Field(min_length=1, max_length=60)
 
 
-class KegLocationRequest(KegStateRequest):
+class KegStateRequest(_NamedCatalogRequest):
+    is_fillable: bool = False
+
+
+class KegLocationRequest(_NamedCatalogRequest):
     kind: Literal["own", "client", "event"] = "own"
 
 
@@ -32,6 +38,10 @@ class KegCatalogResponse(BaseModel):
     deleted_at: Optional[datetime] = None
 
 
+class KegStateResponse(KegCatalogResponse):
+    is_fillable: bool
+
+
 class KegLocationResponse(KegCatalogResponse):
     kind: str
 
@@ -40,19 +50,19 @@ class KegCapacityResponse(KegCatalogResponse):
     liters: Decimal
 
 
-# ── Filling ───────────────────────────────────────────────────────────
+# ── Fleet ─────────────────────────────────────────────────────────────
 
-class FillKegsItem(BaseModel):
+
+class RegisterKegsRequest(BaseModel):
+    quantity: int = Field(ge=1, le=MAX_KEGS_PER_REQUEST)
     capacity_id: int
-    quantity: int = Field(ge=0, le=500)
-
-
-class FillKegsRequest(BaseModel):
-    lot_id: int
-    transfer_date: date
     state_id: int
     location_id: int
-    items: List[FillKegsItem] = Field(min_length=1, max_length=20)
+
+
+class ChangeKegsStateRequest(BaseModel):
+    keg_ids: List[int] = Field(min_length=1, max_length=MAX_KEGS_PER_REQUEST)
+    state_id: int
 
 
 class KegResponse(BaseModel):
@@ -60,14 +70,15 @@ class KegResponse(BaseModel):
 
     id: int
     code: str
-    lot_id: int
-    production_order_id: int
     capacity_id: int
     state_id: int
     location_id: int
-    transfer_date: date
+    is_active: bool
     created_at: datetime
+    updated_at: Optional[datetime] = None
 
+
+# ── Filling ───────────────────────────────────────────────────────────
 
 class FillableLotResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)

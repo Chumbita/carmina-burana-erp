@@ -1,23 +1,32 @@
-from typing import List
+from typing import List, Optional
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from pydantic import BaseModel
 
 from src.presentation.dependencies.auth import get_current_user
-from src.application.use_cases.keg.fill_kegs import FillKegsUseCase, ListFillableLotsUseCase
+from src.application.use_cases.keg.fill_kegs import ListFillableLotsUseCase
+from src.application.use_cases.keg.manage_kegs import (
+    ChangeKegsStateUseCase,
+    ListKegsUseCase,
+    RegisterKegsUseCase,
+)
 from src.presentation.dependencies.use_cases.keg import (
     KegCatalogUseCases,
-    get_fill_kegs_use_case,
+    get_change_kegs_state_use_case,
     get_list_fillable_lots_use_case,
+    get_list_kegs_use_case,
+    get_register_kegs_use_case,
     keg_catalog_use_cases,
 )
 from src.presentation.schemas.keg_schemas import (
     KegCapacityRequest,
     KegCapacityResponse,
     KegCatalogResponse,
+    ChangeKegsStateRequest,
     FillableLotResponse,
-    FillKegsRequest,
     KegResponse,
+    KegStateResponse,
+    RegisterKegsRequest,
     KegLocationRequest,
     KegLocationResponse,
     KegStateRequest,
@@ -52,7 +61,8 @@ def _register_catalog(
     async def update_entry(
         entry_id: int, body: request_schema, uc: KegCatalogUseCases = Depends(use_cases)
     ):
-        return await uc.update.execute(entry_id, body.model_dump())
+        # Only the fields sent change, so renaming a state keeps its other flags.
+        return await uc.update.execute(entry_id, body.model_dump(exclude_unset=True))
 
     @keg_router.delete(
         f"{base}/{{entry_id}}",
@@ -63,7 +73,7 @@ def _register_catalog(
         await uc.deactivate.execute(entry_id)
 
 
-_register_catalog("states", KegStateRequest, KegCatalogResponse)
+_register_catalog("states", KegStateRequest, KegStateResponse)
 _register_catalog("locations", KegLocationRequest, KegLocationResponse)
 _register_catalog("capacities", KegCapacityRequest, KegCapacityResponse)
 
@@ -73,6 +83,23 @@ async def list_fillable_lots(uc: ListFillableLotsUseCase = Depends(get_list_fill
     return await uc.execute()
 
 
-@keg_router.post("/fill", response_model=List[KegResponse], status_code=status.HTTP_201_CREATED)
-async def fill_kegs(body: FillKegsRequest, uc: FillKegsUseCase = Depends(get_fill_kegs_use_case)):
+@keg_router.get("", response_model=List[KegResponse])
+async def list_kegs(
+    capacity_id: Optional[int] = None,
+    state_id: Optional[int] = None,
+    available: bool = Query(False, description="Only kegs in a fillable state and not holding a lot."),
+    uc: ListKegsUseCase = Depends(get_list_kegs_use_case),
+):
+    return await uc.execute({"capacity_id": capacity_id, "state_id": state_id, "available": available})
+
+
+@keg_router.post("", response_model=List[KegResponse], status_code=status.HTTP_201_CREATED)
+async def register_kegs(body: RegisterKegsRequest, uc: RegisterKegsUseCase = Depends(get_register_kegs_use_case)):
+    return await uc.execute(body.model_dump())
+
+
+@keg_router.patch("/state", response_model=List[KegResponse])
+async def change_kegs_state(
+    body: ChangeKegsStateRequest, uc: ChangeKegsStateUseCase = Depends(get_change_kegs_state_use_case)
+):
     return await uc.execute(body.model_dump())
