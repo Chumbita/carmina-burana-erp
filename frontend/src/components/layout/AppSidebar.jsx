@@ -111,6 +111,10 @@ export function AppSidebar({ ...props }) {
             url: "/barriles",
           },
           {
+            title: "Embarrilar",
+            url: "/barriles/embarrilar",
+          },
+          {
             title: "Movimientos",
             url: "/barriles/movimientos",
           },
