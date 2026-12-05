@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, Column, Integer, Numeric, String, TIMESTAMP
+from sqlalchemy import BigInteger, Boolean, Column, Date, ForeignKey, Integer, Numeric, String, TIMESTAMP
 
 from src.infrastructure.database.base import Base
 
@@ -26,3 +26,17 @@ class KegCapacityModel(_KegCatalogColumns, Base):
     __tablename__ = "keg_capacity"
 
     liters = Column(Numeric(6, 2), nullable=False, unique=True)
+
+
+class KegModel(Base):
+    __tablename__ = "keg"
+
+    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    code = Column(String(120), nullable=False, unique=True)
+    lot_id = Column(BigInteger, ForeignKey("inventory_lot.id"), nullable=False, index=True)
+    production_order_id = Column(BigInteger, ForeignKey("production_order.id"), nullable=False)
+    capacity_id = Column(Integer, ForeignKey("keg_capacity.id"), nullable=False)
+    state_id = Column(Integer, ForeignKey("keg_state.id"), nullable=False)
+    location_id = Column(Integer, ForeignKey("keg_location.id"), nullable=False)
+    transfer_date = Column(Date, nullable=False)
+    created_at = Column(TIMESTAMP, nullable=False)
