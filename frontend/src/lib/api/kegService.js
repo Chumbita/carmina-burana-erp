@@ -39,4 +39,19 @@ export const kegService = {
     const response = await privateClient.patch(ENDPOINTS.KEGS.CHANGE_STATE, data)
     return response.data
   },
+
+  getFillableLots: async () => {
+    const response = await privateClient.get(ENDPOINTS.KEGS.FILLABLE_LOTS)
+    return response.data
+  },
+
+  getFillPlan: async (lotId) => {
+    const response = await privateClient.get(ENDPOINTS.KEGS.FILL_PLAN(lotId))
+    return response.data
+  },
+
+  fill: async (data) => {
+    const response = await privateClient.post(ENDPOINTS.KEGS.FILL, data)
+    return response.data
+  },
 }
