@@ -1,0 +1,22 @@
+class KegCatalogEntryNotFoundError(Exception):
+    def __init__(self, label: str, entry_id: int) -> None:
+        self.entry_id = entry_id
+        super().__init__(f"The {label} with id '{entry_id}' was not found.")
+
+
+class DuplicateKegCatalogEntryError(Exception):
+    def __init__(self, label: str, name: str) -> None:
+        self.name = name
+        super().__init__(f"A {label} named '{name}' already exists.")
+
+
+class LotNotFillableError(Exception):
+    def __init__(self, lot_id: int) -> None:
+        self.lot_id = lot_id
+        super().__init__(f"Lot '{lot_id}' does not come from a completed production order.")
+
+
+class LotAlreadyFilledError(Exception):
+    def __init__(self, lot_id: int) -> None:
+        self.lot_id = lot_id
+        super().__init__(f"Lot '{lot_id}' has already been filled into kegs.")

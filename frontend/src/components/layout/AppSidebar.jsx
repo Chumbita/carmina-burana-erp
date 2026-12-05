@@ -107,12 +107,20 @@ export function AppSidebar({ ...props }) {
         icon: Barrel,
         items: [
           {
+            title: "Embarrilar",
+            url: "/barriles/embarrilar",
+          },
+          {
             title: "Estado de Barriles",
             url: "/barriles/estado",
           },
           {
             title: "Movimientos",
             url: "/barriles/movimientos",
+          },
+          {
+            title: "Configuración",
+            url: "/barriles/configuracion",
           },
         ],
       },
