@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import { DataTable } from '@/components/shared/DataTable'
 import { FilterBar } from '@/components/shared/FilterBar'
+import { TablePagination } from '@/components/shared/TablePagination'
 import { useNotification } from '@/components/shared/notifications/useNotification'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -147,9 +148,21 @@ export default function KegFleetPage() {
               <DataTable
                 columns={columns}
                 data={fleet.kegs}
-                hasRecords={fleet.kegs.length > 0 || fleet.hasActiveFilters}
+                hasRecords={fleet.totalItems > 0 || fleet.hasActiveFilters}
                 emptyMessage="Todavía no hay barriles. Agregá los que tiene la cervecería."
                 noResultsMessage="Ningún barril coincide con los filtros."
+              />
+            </div>
+          )}
+
+          {fleet.totalItems > 0 && (
+            <div className="flex justify-center">
+              <TablePagination
+                page={fleet.page}
+                totalPages={fleet.totalPages}
+                totalItems={fleet.totalItems}
+                pageSize={fleet.pageSize}
+                onChangePage={fleet.changePage}
               />
             </div>
           )}
