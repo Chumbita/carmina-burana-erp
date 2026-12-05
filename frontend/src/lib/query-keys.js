@@ -98,5 +98,6 @@ export const queryKeys = {
   kegs: {
     ...createResourceKeys("kegs"),
     catalog: (catalog) => ["kegs", "config", catalog],
+    fillableLots: () => ["kegs", "fillable-lots"],
   },
 };
