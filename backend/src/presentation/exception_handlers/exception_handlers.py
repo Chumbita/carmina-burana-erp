@@ -43,6 +43,8 @@ from src.domain.exceptions.keg_exceptions import (
     KegCatalogEntryNotFoundError,
     KegCodeTakenError,
     KegNotFoundError,
+    KegsTakenError,
+    NotEnoughKegsError,
     LotAlreadyFilledError,
     LotNotFillableError,
 )
@@ -207,4 +209,12 @@ def register_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(KegCodeTakenError)
     async def keg_code_taken_handler(request: Request, exc: KegCodeTakenError):
+        return JSONResponse(status_code=409, content={"detail": str(exc)})
+
+    @app.exception_handler(NotEnoughKegsError)
+    async def not_enough_kegs_handler(request: Request, exc: NotEnoughKegsError):
+        return JSONResponse(status_code=409, content={"detail": str(exc)})
+
+    @app.exception_handler(KegsTakenError)
+    async def kegs_taken_handler(request: Request, exc: KegsTakenError):
         return JSONResponse(status_code=409, content={"detail": str(exc)})
