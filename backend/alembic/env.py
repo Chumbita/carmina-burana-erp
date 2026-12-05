@@ -27,7 +27,7 @@ from src.infrastructure.database.models.bom_line_model import BomLineModel
 from src.infrastructure.database.models.audit_log_model import AuditLogModel
 from src.infrastructure.database.models.production_order_model import ProductionOrderModel, ProductionConsumptionModel, ProductionOutputModel
 from src.infrastructure.database.models.refresh_token_model import RefreshTokenModel
-from src.infrastructure.database.models.keg_model import KegStateModel, KegLocationModel, KegCapacityModel, KegModel
+from src.infrastructure.database.models.keg_model import KegStateModel, KegLocationModel, KegCapacityModel, KegModel, KegFillModel
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

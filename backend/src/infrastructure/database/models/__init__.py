@@ -17,7 +17,7 @@ from .audit_log_model import AuditLogModel
 from .production_order_model import ProductionOrderModel, ProductionConsumptionModel, ProductionOutputModel
 from .refresh_token_model import RefreshTokenModel
 from .user_notification_state_model import UserNotificationStateModel
-from .keg_model import KegStateModel, KegLocationModel, KegCapacityModel, KegModel
+from .keg_model import KegStateModel, KegLocationModel, KegCapacityModel, KegModel, KegFillModel
 
 __all__ = [
     "UserModel", "ItemModel", "ItemTypeModel", "BrandModel", "UomModel", "SupplyModel",
@@ -27,5 +27,5 @@ __all__ = [
     "PackagingSupplyModel", "BomModel", "BomLineModel",
     "ProductionOrderModel", "ProductionConsumptionModel", "ProductionOutputModel",
     "RefreshTokenModel", "UserNotificationStateModel",
-    "KegStateModel", "KegLocationModel", "KegCapacityModel", "KegModel",
+    "KegStateModel", "KegLocationModel", "KegCapacityModel", "KegModel", "KegFillModel",
 ]
