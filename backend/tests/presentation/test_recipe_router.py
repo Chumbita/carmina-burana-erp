@@ -8,6 +8,8 @@ from src.application.dtos.recipe.recipe_responses_dtos import (
     RecipeIngredientResponse,
     RecipeMeasurementResponse,
     RecipeResponse,
+    ScaledRecipeIngredientResponse,
+    ScaledRecipeResponse,
 )
 from src.domain.entities.user import User
 from src.domain.exceptions.recipe_exceptions import RecipeNotFoundException
@@ -15,9 +17,11 @@ from src.presentation.api.routes.recipe_router import router
 from src.presentation.dependencies.auth import get_current_user
 from src.presentation.dependencies.use_cases.recipe import (
     get_create_recipe_use_case,
+    get_edit_recipe_use_case,
     get_list_active_recipes_use_case,
     get_list_recipe_versions_use_case,
     get_recipe_by_id_use_case,
+    get_scale_recipe_use_case,
 )
 from src.presentation.exception_handlers.exception_handlers import register_exception_handlers
 
@@ -76,12 +80,45 @@ class GetStub:
         return recipe_response()
 
 
+class EditStub:
+    def __init__(self):
+        self.recipe_id = None
+
+    async def execute(self, recipe_id, command):
+        self.recipe_id = recipe_id
+        return recipe_response(2)
+
+
+class ScaleStub:
+    async def execute(self, recipe_id, target_quantity, target_uom_id):
+        return ScaledRecipeResponse(
+            recipe_id=recipe_id,
+            version=2,
+            target_quantity=target_quantity,
+            target_uom_id=target_uom_id,
+            target_uom_symbol="ml",
+            expected_output_quantity=Decimal("180000"),
+            ingredients=[
+                ScaledRecipeIngredientResponse(
+                    ingredient_item_id=20,
+                    ingredient_item_name="Malt",
+                    quantity=Decimal("51"),
+                    uom_id=3,
+                    uom_symbol="kg",
+                )
+            ],
+        )
+
+
 def make_client():
     app = FastAPI()
     register_exception_handlers(app)
     app.include_router(router)
     create = CreateStub()
+    edit = EditStub()
     app.dependency_overrides[get_create_recipe_use_case] = lambda: create
+    app.dependency_overrides[get_edit_recipe_use_case] = lambda: edit
+    app.dependency_overrides[get_scale_recipe_use_case] = lambda: ScaleStub()
     app.dependency_overrides[get_list_active_recipes_use_case] = lambda: ListStub()
     app.dependency_overrides[get_list_recipe_versions_use_case] = lambda: ListStub()
     app.dependency_overrides[get_recipe_by_id_use_case] = lambda: GetStub()
@@ -137,6 +174,24 @@ def test_get_recipe_endpoint_returns_snapshot_and_not_found():
     assert detail.status_code == 200
     assert detail.json()["expected_quantity"] == "90"
     assert missing.status_code == 404
+
+
+def test_edit_recipe_endpoint_creates_successor_and_scale_returns_coherent_uoms():
+    client, _ = make_client()
+
+    edited = client.put("/recipes/1", json=payload())
+    scaled = client.post(
+        "/recipes/2/scale",
+        json={"target_quantity": "200000", "target_uom_id": 4},
+    )
+
+    assert edited.status_code == 200
+    assert edited.json()["version"] == 2
+    assert scaled.status_code == 200
+    assert scaled.json()["target_uom_symbol"] == "ml"
+    assert scaled.json()["expected_output_quantity"] == "180000"
+    assert scaled.json()["ingredients"][0]["quantity"] == "51"
+    assert scaled.json()["ingredients"][0]["uom_symbol"] == "kg"
 
 
 def test_create_recipe_endpoint_rejects_non_positive_reference_quantity():

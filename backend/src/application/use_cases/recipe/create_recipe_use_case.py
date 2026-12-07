@@ -8,6 +8,7 @@ from src.domain.exceptions.item_exceptions import ItemNotFoundException
 from src.domain.exceptions.recipe_exceptions import (
     BeerNotFoundException,
     RecipeUomMismatchException,
+    RecipeVersionNotActiveException,
 )
 from src.domain.repositories.beer_repository import IBeerRepository
 from src.domain.repositories.item_repository import IItemRepostory
@@ -30,7 +31,12 @@ class CreateRecipeUseCase:
         self._uom_repository = uom_repository
         self._response_mapper = RecipeResponseMapper(item_repository, uom_repository)
 
-    async def execute(self, command: CreateRecipeCommand) -> RecipeResponse:
+    async def execute(
+        self,
+        command: CreateRecipeCommand,
+        *,
+        expected_active_recipe_id: int | None = None,
+    ) -> RecipeResponse:
         if not await self._beer_repository.exists(command.beer_id):
             raise BeerNotFoundException(command.beer_id)
 
@@ -40,6 +46,12 @@ class CreateRecipeUseCase:
         active = await self._recipe_repository.get_active_by_beer_id(
             command.beer_id, for_update=True
         )
+        if (
+            expected_active_recipe_id is not None
+            and (active is None or active.id != expected_active_recipe_id)
+        ):
+            raise RecipeVersionNotActiveException(expected_active_recipe_id)
+
         latest = active or await self._recipe_repository.get_latest_by_beer_id(
             command.beer_id, for_update=True
         )
