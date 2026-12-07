@@ -36,6 +36,7 @@ class FakeRecipes:
     def __init__(self):
         self.rows = []
         self.next_id = 1
+        self.last_recipe_read_for_update = False
 
     async def add(self, recipe):
         recipe.id = self.next_id
@@ -45,7 +46,8 @@ class FakeRecipes:
     async def save(self, recipe):
         pass
 
-    async def get_by_id(self, recipe_id):
+    async def get_by_id(self, recipe_id, *, for_update=False):
+        self.last_recipe_read_for_update = for_update
         return next((row for row in self.rows if row.id == recipe_id), None)
 
     async def get_active_by_beer_id(self, beer_id, *, for_update=False):
@@ -188,6 +190,7 @@ async def test_planned_order_pins_exact_recipe_version_after_successor_is_create
         planned_quantity=Decimal("100"),
         schedule_date=NOW.date(),
     )
+    assert recipes.last_recipe_read_for_update is True
     second_recipe = await creator.execute(recipe_command(quantity=Decimal("4000")))
 
     assert order.bom_id is None

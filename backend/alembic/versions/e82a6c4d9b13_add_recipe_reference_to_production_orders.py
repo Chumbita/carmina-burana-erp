@@ -49,7 +49,7 @@ def downgrade() -> None:
         "DO $$ BEGIN "
         "IF EXISTS (SELECT 1 FROM production_order WHERE recipe_version_id IS NOT NULL) THEN "
         "RAISE EXCEPTION 'Cannot downgrade: production orders reference recipe versions'; "
-        "END IF; END $$;"
+        "END IF; END $$"
     )
     op.drop_index("ix_production_order_recipe_version_id", table_name="production_order")
     op.drop_constraint(

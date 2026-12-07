@@ -78,6 +78,29 @@ def test_existing_bom_planning_contract_remains_valid():
     assert plan.args["bom_id"] == 4
 
 
+def test_legacy_bom_item_mismatch_keeps_bad_request_status():
+    class MismatchPlan:
+        async def execute(self, **kwargs):
+            raise ValueError("item_id must match BOM parent_item_id")
+
+    app = FastAPI()
+    app.include_router(router)
+    app.dependency_overrides[get_plan_production_order_use_case] = lambda: MismatchPlan()
+    app.dependency_overrides[get_current_user] = lambda: User(id=1, username="admin")
+
+    response = TestClient(app).post(
+        "/production-orders/plan",
+        json={
+            "item_id": 10,
+            "bom_id": 4,
+            "planned_quantity": "100",
+            "schedule_date": "2026-12-01",
+        },
+    )
+
+    assert response.status_code == 400
+
+
 def test_planning_requires_exactly_one_bom_or_recipe_version():
     client, _ = make_client()
     base = {

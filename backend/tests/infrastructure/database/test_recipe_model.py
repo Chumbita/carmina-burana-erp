@@ -80,6 +80,11 @@ def test_production_order_allows_one_recipe_or_bom_source_and_restricts_recipe_d
     model = ProductionOrderModel.__table__
     assert model.c.bom_id.nullable is True
     assert model.c.recipe_version_id.nullable is True
+    assert any(
+        index.name == "ix_production_order_recipe_version_id"
+        and [column.name for column in index.columns] == ["recipe_version_id"]
+        for index in model.indexes
+    )
 
     recipe_foreign_keys = [
         constraint
@@ -124,3 +129,29 @@ def test_production_order_mapper_preserves_recipe_version_id():
     assert order.bom_id is None
     assert order.recipe_version_id == 7
     assert order.planned_quantity == Decimal("100")
+
+
+def test_recipe_repository_can_lock_snapshot_for_planning_and_delete():
+    from sqlalchemy.dialects import postgresql
+
+    from src.infrastructure.database.repositories.recipe_repository import RecipeRepository
+
+    class Result:
+        @staticmethod
+        def scalar_one_or_none():
+            return None
+
+    class Session:
+        statement = None
+
+        async def execute(self, statement):
+            self.statement = statement
+            return Result()
+
+    session = Session()
+    import asyncio
+
+    asyncio.run(RecipeRepository(session).get_by_id(7, for_update=True))
+    sql = str(session.statement.compile(dialect=postgresql.dialect()))
+
+    assert "FOR UPDATE" in sql

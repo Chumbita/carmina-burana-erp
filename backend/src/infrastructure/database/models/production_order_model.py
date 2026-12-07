@@ -7,6 +7,7 @@ from sqlalchemy import (
     Date,
     TIMESTAMP,
     ForeignKey,
+    Index,
 )
 from sqlalchemy.orm import relationship
 
@@ -42,6 +43,7 @@ class ProductionOutputModel(Base):
 class ProductionOrderModel(Base):
     __tablename__ = "production_order"
     __table_args__ = (
+        Index("ix_production_order_recipe_version_id", "recipe_version_id"),
         CheckConstraint(
             "(bom_id IS NOT NULL AND recipe_version_id IS NULL) OR "
             "(bom_id IS NULL AND recipe_version_id IS NOT NULL)",

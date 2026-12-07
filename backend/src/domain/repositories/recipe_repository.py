@@ -8,7 +8,9 @@ class IRecipeRepository(Protocol):
 
     async def save(self, recipe: Recipe) -> None: ...
 
-    async def get_by_id(self, recipe_id: int) -> Optional[Recipe]: ...
+    async def get_by_id(
+        self, recipe_id: int, *, for_update: bool = False
+    ) -> Optional[Recipe]: ...
 
     async def get_active_by_beer_id(
         self, beer_id: int, *, for_update: bool = False

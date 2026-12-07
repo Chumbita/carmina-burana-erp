@@ -14,7 +14,7 @@ class DeleteRecipeUseCase:
         self._recipe_repository = recipe_repository
 
     async def execute(self, recipe_id: int) -> None:
-        recipe = await self._recipe_repository.get_by_id(recipe_id)
+        recipe = await self._recipe_repository.get_by_id(recipe_id, for_update=True)
         if recipe is None:
             raise RecipeNotFoundException(recipe_id)
         if await self._recipe_repository.has_production_references(recipe_id):

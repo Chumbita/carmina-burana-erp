@@ -44,7 +44,7 @@ class ProductionFormulaResolver:
                 raise BomNotFoundException(bom_id)
             return bom
 
-        recipe = await self._get_recipe(recipe_version_id)
+        recipe = await self._get_recipe(recipe_version_id, for_update=True)
         if not recipe.is_active:
             raise RecipeVersionNotActiveException(recipe_version_id)
         if recipe.beer_id != item_id:
@@ -78,10 +78,12 @@ class ProductionFormulaResolver:
             raise ValueError("Order item does not match its pinned recipe beer")
         return await self._recipe_to_formula(recipe, item_id)
 
-    async def _get_recipe(self, recipe_version_id: int):
+    async def _get_recipe(self, recipe_version_id: int, *, for_update: bool = False):
         if self._recipe_repository is None:
             raise ValueError("Recipe repository is not configured for production orders")
-        recipe = await self._recipe_repository.get_by_id(recipe_version_id)
+        recipe = await self._recipe_repository.get_by_id(
+            recipe_version_id, for_update=for_update
+        )
         if recipe is None:
             raise RecipeNotFoundException(recipe_version_id)
         return recipe

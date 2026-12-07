@@ -39,7 +39,7 @@ class FakeRecipes:
     def __init__(self, recipe):
         self.recipe = recipe
 
-    async def get_by_id(self, recipe_id):
+    async def get_by_id(self, recipe_id, *, for_update=False):
         return self.recipe if recipe_id == self.recipe.id else None
 
 

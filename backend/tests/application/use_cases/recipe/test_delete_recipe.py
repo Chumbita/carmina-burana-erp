@@ -33,8 +33,10 @@ class FakeRecipeRepository:
             ],
         )
         self.saved = []
+        self.last_recipe_read_for_update = False
 
-    async def get_by_id(self, recipe_id):
+    async def get_by_id(self, recipe_id, *, for_update=False):
+        self.last_recipe_read_for_update = for_update
         return self.recipe if self.recipe and recipe_id == self.recipe.id else None
 
     async def has_production_references(self, recipe_id):
@@ -51,6 +53,7 @@ async def test_delete_referenced_recipe_version_is_rejected_without_mutation():
     with pytest.raises(RecipeVersionReferencedException):
         await DeleteRecipeUseCase(repository).execute(5)
 
+    assert repository.last_recipe_read_for_update is True
     assert repository.recipe.deleted_at is None
     assert repository.recipe.is_active is True
     assert repository.saved == []
@@ -62,6 +65,7 @@ async def test_delete_unreferenced_recipe_version_is_soft_delete_only():
 
     await DeleteRecipeUseCase(repository).execute(5)
 
+    assert repository.last_recipe_read_for_update is True
     assert repository.recipe.deleted_at is not None
     assert repository.recipe.is_active is False
     assert repository.saved == [repository.recipe]

@@ -131,12 +131,17 @@ class RecipeRepository:
         model.deleted_at = recipe.deleted_at
         await self._session.flush()
 
-    async def get_by_id(self, recipe_id: int) -> Optional[Recipe]:
-        result = await self._session.execute(
+    async def get_by_id(
+        self, recipe_id: int, *, for_update: bool = False
+    ) -> Optional[Recipe]:
+        statement = (
             select(RecipeModel)
             .where(RecipeModel.id == recipe_id, RecipeModel.deleted_at.is_(None))
             .options(*self._options())
         )
+        if for_update:
+            statement = statement.with_for_update()
+        result = await self._session.execute(statement)
         model = result.scalar_one_or_none()
         return self._to_entity(model) if model else None
 

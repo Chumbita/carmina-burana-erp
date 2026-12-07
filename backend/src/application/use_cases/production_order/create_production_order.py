@@ -55,7 +55,9 @@ class CreateProductionOrderUseCase:
         if recipe_version_id is not None:
             if self._recipe_repository is None:
                 raise ValueError("Recipe repository is not configured")
-            recipe = await self._recipe_repository.get_by_id(recipe_version_id)
+            recipe = await self._recipe_repository.get_by_id(
+                recipe_version_id, for_update=True
+            )
             if recipe is None:
                 raise RecipeNotFoundException(recipe_version_id)
             if not recipe.is_active:
