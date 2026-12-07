@@ -1,0 +1,23 @@
+from typing import Optional, Protocol, Sequence
+
+from src.domain.entities.recipe import Recipe
+
+
+class IRecipeRepository(Protocol):
+    async def add(self, recipe: Recipe) -> None: ...
+
+    async def save(self, recipe: Recipe) -> None: ...
+
+    async def get_by_id(self, recipe_id: int) -> Optional[Recipe]: ...
+
+    async def get_active_by_beer_id(
+        self, beer_id: int, *, for_update: bool = False
+    ) -> Optional[Recipe]: ...
+
+    async def get_latest_by_beer_id(
+        self, beer_id: int, *, for_update: bool = False
+    ) -> Optional[Recipe]: ...
+
+    async def list_by_beer_id(self, beer_id: int) -> Sequence[Recipe]: ...
+
+    async def list_active(self) -> Sequence[Recipe]: ...
