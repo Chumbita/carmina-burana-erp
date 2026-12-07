@@ -1,10 +1,11 @@
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import UniqueConstraint
+from sqlalchemy import CheckConstraint, ForeignKeyConstraint, UniqueConstraint
 
 from src.domain.entities.recipe import Recipe, RecipeIngredient, RecipeMeasurement
 from src.infrastructure.database.models.recipe_model import RecipeModel
+from src.infrastructure.database.models.production_order_model import ProductionOrderModel
 from src.infrastructure.database.repositories.recipe_repository import RecipeRepository
 
 
@@ -73,3 +74,53 @@ def test_recipe_repository_maps_complete_snapshot_without_bom_entities():
     assert restored.ingredients[0].quantity == Decimal("25.5")
     assert restored.measurements[0].name == "ABV"
     assert restored.measurements[0].value == Decimal("5.2")
+
+
+def test_production_order_allows_one_recipe_or_bom_source_and_restricts_recipe_delete():
+    model = ProductionOrderModel.__table__
+    assert model.c.bom_id.nullable is True
+    assert model.c.recipe_version_id.nullable is True
+
+    recipe_foreign_keys = [
+        constraint
+        for constraint in model.foreign_key_constraints
+        if any(element.parent.name == "recipe_version_id" for element in constraint.elements)
+    ]
+    assert len(recipe_foreign_keys) == 1
+    assert recipe_foreign_keys[0].ondelete == "RESTRICT"
+
+    checks = [
+        constraint.sqltext
+        for constraint in model.constraints
+        if isinstance(constraint, CheckConstraint)
+        and constraint.name == "ck_production_order_one_recipe_source"
+    ]
+    assert len(checks) == 1
+    assert "bom_id IS NOT NULL" in str(checks[0])
+    assert "recipe_version_id IS NOT NULL" in str(checks[0])
+
+
+def test_production_order_mapper_preserves_recipe_version_id():
+    from src.domain.value_objects.production_order_status import ProductionOrderStatus
+    from src.infrastructure.database.repositories.production_order_repository import (
+        ProductionOrderRepository,
+    )
+
+    model = ProductionOrderModel(
+        id=12,
+        item_id=10,
+        bom_id=None,
+        recipe_version_id=7,
+        planned_quantity=Decimal("100"),
+        produced_quantity=Decimal("0"),
+        status=ProductionOrderStatus.PLANNED.value,
+        created_at=NOW,
+    )
+    model.consumptions = []
+    model.outputs = []
+
+    order = ProductionOrderRepository._to_entity(model)
+
+    assert order.bom_id is None
+    assert order.recipe_version_id == 7
+    assert order.planned_quantity == Decimal("100")

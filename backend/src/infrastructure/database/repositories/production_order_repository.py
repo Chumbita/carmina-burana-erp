@@ -8,7 +8,7 @@ from typing import Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 
 from src.infrastructure.database.pagination import paginate
 
@@ -21,6 +21,7 @@ from src.infrastructure.database.models.production_order_model import (
     ProductionOutputModel,
 )
 from src.infrastructure.database.models.bom_model import BomModel
+from src.infrastructure.database.models.recipe_model import RecipeModel
 from src.infrastructure.database.models.item_model import ItemModel
 from src.infrastructure.database.models.uom_model import UomModel
 from src.infrastructure.database.models.inventory_lot_model import InventoryLotModel
@@ -60,6 +61,7 @@ class ProductionOrderRepository(IProductionOrderRepository):
             id=model.id,
             item_id=model.item_id,
             bom_id=model.bom_id,
+            recipe_version_id=model.recipe_version_id,
             planned_quantity=Decimal(str(model.planned_quantity)),
             produced_quantity=Decimal(str(model.produced_quantity)),
             status=ProductionOrderStatus(model.status),
@@ -118,7 +120,9 @@ class ProductionOrderRepository(IProductionOrderRepository):
                 ProductionOrderModel.item_id,
                 ItemModel.name.label("item_name"),
                 ProductionOrderModel.bom_id,
-                BomModel.version.label("bom_version"),
+                ProductionOrderModel.recipe_version_id,
+                func.coalesce(BomModel.version, RecipeModel.version).label("bom_version"),
+                RecipeModel.version.label("recipe_version"),
                 ProductionOrderModel.planned_quantity,
                 ProductionOrderModel.produced_quantity,
                 ProductionOrderModel.status,
@@ -129,7 +133,8 @@ class ProductionOrderRepository(IProductionOrderRepository):
                 ProductionOrderModel.created_at,
             )
             .join(ItemModel, ProductionOrderModel.item_id == ItemModel.id)
-            .join(BomModel, ProductionOrderModel.bom_id == BomModel.id)
+            .outerjoin(BomModel, ProductionOrderModel.bom_id == BomModel.id)
+            .outerjoin(RecipeModel, ProductionOrderModel.recipe_version_id == RecipeModel.id)
             .join(UomModel, ItemModel.base_uom_id == UomModel.id)
             .where(ProductionOrderModel.id == order_id)
         )
@@ -184,7 +189,9 @@ class ProductionOrderRepository(IProductionOrderRepository):
             "item_id": header.item_id,
             "item_name": header.item_name,
             "bom_id": header.bom_id,
+            "recipe_version_id": header.recipe_version_id,
             "bom_version": header.bom_version,
+            "recipe_version": header.recipe_version,
             "planned_quantity": header.planned_quantity,
             "produced_quantity": header.produced_quantity,
             "status": header.status,
@@ -229,6 +236,7 @@ class ProductionOrderRepository(IProductionOrderRepository):
         model = ProductionOrderModel(
             item_id=order.item_id,
             bom_id=order.bom_id,
+            recipe_version_id=order.recipe_version_id,
             planned_quantity=order.planned_quantity,
             produced_quantity=order.produced_quantity,
             status=order.status.value,
@@ -299,15 +307,14 @@ class ProductionOrderRepository(IProductionOrderRepository):
         await self._session.flush()
 
     async def get_all_incomplete(self) -> list[dict]:
-        """
-        Obtiene todas las órdenes de producción incompletas incluyendo 
-        el nombre del producto y la versión de la receta.
-        """
+        """List planned orders with either a BOM or recipe version."""
         stmt = (
             select(
                 ProductionOrderModel.id,
-                ItemModel.name.label("item_name"),    
-                BomModel.version.label("bom_version"),
+                ProductionOrderModel.item_id,
+                ItemModel.name.label("item_name"),
+                func.coalesce(BomModel.version, RecipeModel.version).label("bom_version"),
+                ProductionOrderModel.recipe_version_id,
                 ProductionOrderModel.planned_quantity,
                 UomModel.symbol.label("base_uom_symbol"),
                 ProductionOrderModel.schedule_date,
@@ -315,41 +322,36 @@ class ProductionOrderRepository(IProductionOrderRepository):
                 ProductionOrderModel.bom_id,
             )
             .join(ItemModel, ProductionOrderModel.item_id == ItemModel.id)
-            .join(BomModel, ProductionOrderModel.bom_id == BomModel.id)
+            .outerjoin(BomModel, ProductionOrderModel.bom_id == BomModel.id)
+            .outerjoin(RecipeModel, ProductionOrderModel.recipe_version_id == RecipeModel.id)
             .join(UomModel, ItemModel.base_uom_id == UomModel.id)
-            .where(
-                ProductionOrderModel.status.in_(["PLANNED"])
-            )
+            .where(ProductionOrderModel.status == "PLANNED")
         )
-
         result = await self._session.execute(stmt)
-        rows = result.all()
-
         return [
             {
                 "id": row.id,
+                "item_id": row.item_id,
                 "item_name": row.item_name,
                 "bom_version": row.bom_version,
+                "recipe_version_id": row.recipe_version_id,
                 "planned_quantity": row.planned_quantity,
                 "base_uom_symbol": row.base_uom_symbol,
                 "schedule_date": row.schedule_date,
                 "status": row.status,
                 "bom_id": row.bom_id,
             }
-            for row in rows
+            for row in result.all()
         ]
 
     async def get_all_not_planned(self) -> list[dict]:
-        """
-        Obtiene todas las órdenes de producción que no están en estado PLANNED
-        (historial de cocciones), incluyendo el nombre del producto y la
-        versión de la receta. La cantidad reportada es la producida.
-        """
+        """List completed orders with their pinned formulation version."""
         stmt = (
             select(
                 ProductionOrderModel.id,
                 ItemModel.name.label("item_name"),
-                BomModel.version.label("bom_version"),
+                func.coalesce(BomModel.version, RecipeModel.version).label("bom_version"),
+                ProductionOrderModel.recipe_version_id,
                 ProductionOrderModel.produced_quantity,
                 UomModel.symbol.label("base_uom_symbol"),
                 ProductionOrderModel.schedule_date,
@@ -358,25 +360,22 @@ class ProductionOrderRepository(IProductionOrderRepository):
                 ProductionOrderModel.bom_id,
             )
             .join(ItemModel, ProductionOrderModel.item_id == ItemModel.id)
-            .join(BomModel, ProductionOrderModel.bom_id == BomModel.id)
+            .outerjoin(BomModel, ProductionOrderModel.bom_id == BomModel.id)
+            .outerjoin(RecipeModel, ProductionOrderModel.recipe_version_id == RecipeModel.id)
             .join(UomModel, ItemModel.base_uom_id == UomModel.id)
-            .where(
-                ProductionOrderModel.status.notin_(["PLANNED"])
-            )
+            .where(ProductionOrderModel.status != "PLANNED")
             .order_by(
                 ProductionOrderModel.completed_at.desc().nulls_last(),
                 ProductionOrderModel.schedule_date.desc(),
             )
         )
-
         result = await self._session.execute(stmt)
-        rows = result.all()
-
         return [
             {
                 "id": row.id,
                 "item_name": row.item_name,
                 "bom_version": row.bom_version,
+                "recipe_version_id": row.recipe_version_id,
                 "produced_quantity": row.produced_quantity,
                 "base_uom_symbol": row.base_uom_symbol,
                 "schedule_date": row.schedule_date,
@@ -384,7 +383,7 @@ class ProductionOrderRepository(IProductionOrderRepository):
                 "status": row.status,
                 "bom_id": row.bom_id,
             }
-            for row in rows
+            for row in result.all()
         ]
 
     async def list_incomplete_paginated(
@@ -399,8 +398,10 @@ class ProductionOrderRepository(IProductionOrderRepository):
         stmt = (
             select(
                 ProductionOrderModel.id,
+                ProductionOrderModel.item_id,
                 ItemModel.name.label("item_name"),
-                BomModel.version.label("bom_version"),
+                func.coalesce(BomModel.version, RecipeModel.version).label("bom_version"),
+                ProductionOrderModel.recipe_version_id,
                 ProductionOrderModel.planned_quantity,
                 UomModel.symbol.label("base_uom_symbol"),
                 ProductionOrderModel.schedule_date,
@@ -408,7 +409,8 @@ class ProductionOrderRepository(IProductionOrderRepository):
                 ProductionOrderModel.bom_id,
             )
             .join(ItemModel, ProductionOrderModel.item_id == ItemModel.id)
-            .join(BomModel, ProductionOrderModel.bom_id == BomModel.id)
+            .outerjoin(BomModel, ProductionOrderModel.bom_id == BomModel.id)
+            .outerjoin(RecipeModel, ProductionOrderModel.recipe_version_id == RecipeModel.id)
             .join(UomModel, ItemModel.base_uom_id == UomModel.id)
             .where(ProductionOrderModel.status.in_(["PLANNED"]))
         )
@@ -429,6 +431,7 @@ class ProductionOrderRepository(IProductionOrderRepository):
         data = [
             {
                 "id": row.id,
+                "item_id": row.item_id,
                 "item_name": row.item_name,
                 "bom_version": row.bom_version,
                 "planned_quantity": row.planned_quantity,
@@ -436,6 +439,7 @@ class ProductionOrderRepository(IProductionOrderRepository):
                 "schedule_date": row.schedule_date,
                 "status": row.status,
                 "bom_id": row.bom_id,
+                "recipe_version_id": row.recipe_version_id,
             }
             for row in rows
         ]
@@ -459,7 +463,8 @@ class ProductionOrderRepository(IProductionOrderRepository):
             select(
                 ProductionOrderModel.id,
                 ItemModel.name.label("item_name"),
-                BomModel.version.label("bom_version"),
+                func.coalesce(BomModel.version, RecipeModel.version).label("bom_version"),
+                ProductionOrderModel.recipe_version_id,
                 ProductionOrderModel.produced_quantity,
                 UomModel.symbol.label("base_uom_symbol"),
                 ProductionOrderModel.schedule_date,
@@ -468,7 +473,8 @@ class ProductionOrderRepository(IProductionOrderRepository):
                 ProductionOrderModel.bom_id,
             )
             .join(ItemModel, ProductionOrderModel.item_id == ItemModel.id)
-            .join(BomModel, ProductionOrderModel.bom_id == BomModel.id)
+            .outerjoin(BomModel, ProductionOrderModel.bom_id == BomModel.id)
+            .outerjoin(RecipeModel, ProductionOrderModel.recipe_version_id == RecipeModel.id)
             .join(UomModel, ItemModel.base_uom_id == UomModel.id)
             .where(ProductionOrderModel.status.notin_(["PLANNED"]))
         )
@@ -514,6 +520,7 @@ class ProductionOrderRepository(IProductionOrderRepository):
                 "completed_at": row.completed_at,
                 "status": row.status,
                 "bom_id": row.bom_id,
+                "recipe_version_id": row.recipe_version_id,
             }
             for row in rows
         ]

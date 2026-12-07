@@ -12,11 +12,15 @@ from src.application.dtos.recipe.recipe_responses_dtos import (
     ScaledRecipeResponse,
 )
 from src.domain.entities.user import User
-from src.domain.exceptions.recipe_exceptions import RecipeNotFoundException
+from src.domain.exceptions.recipe_exceptions import (
+    RecipeNotFoundException,
+    RecipeVersionReferencedException,
+)
 from src.presentation.api.routes.recipe_router import router
 from src.presentation.dependencies.auth import get_current_user
 from src.presentation.dependencies.use_cases.recipe import (
     get_create_recipe_use_case,
+    get_delete_recipe_use_case,
     get_edit_recipe_use_case,
     get_list_active_recipes_use_case,
     get_list_recipe_versions_use_case,
@@ -89,6 +93,15 @@ class EditStub:
         return recipe_response(2)
 
 
+class DeleteStub:
+    def __init__(self, *, referenced=False):
+        self.referenced = referenced
+
+    async def execute(self, recipe_id):
+        if self.referenced:
+            raise RecipeVersionReferencedException(recipe_id)
+
+
 class ScaleStub:
     async def execute(self, recipe_id, target_quantity, target_uom_id):
         return ScaledRecipeResponse(
@@ -117,6 +130,7 @@ def make_client():
     create = CreateStub()
     edit = EditStub()
     app.dependency_overrides[get_create_recipe_use_case] = lambda: create
+    app.dependency_overrides[get_delete_recipe_use_case] = lambda: DeleteStub()
     app.dependency_overrides[get_edit_recipe_use_case] = lambda: edit
     app.dependency_overrides[get_scale_recipe_use_case] = lambda: ScaleStub()
     app.dependency_overrides[get_list_active_recipes_use_case] = lambda: ListStub()
@@ -174,6 +188,21 @@ def test_get_recipe_endpoint_returns_snapshot_and_not_found():
     assert detail.status_code == 200
     assert detail.json()["expected_quantity"] == "90"
     assert missing.status_code == 404
+
+
+def test_delete_recipe_endpoint_is_soft_delete_route_and_reference_conflict_is_409():
+    client, _ = make_client()
+
+    deleted = client.delete("/recipes/1")
+    assert deleted.status_code == 204
+
+    app = FastAPI()
+    register_exception_handlers(app)
+    app.include_router(router)
+    app.dependency_overrides[get_delete_recipe_use_case] = lambda: DeleteStub(referenced=True)
+    app.dependency_overrides[get_current_user] = lambda: User(id=1, username="admin")
+    referenced = TestClient(app).delete("/recipes/1")
+    assert referenced.status_code == 409
 
 
 def test_edit_recipe_endpoint_creates_successor_and_scale_returns_coherent_uoms():

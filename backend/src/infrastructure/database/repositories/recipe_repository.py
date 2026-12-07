@@ -13,6 +13,7 @@ from src.domain.exceptions.recipe_exceptions import (
 from src.infrastructure.database.models.recipe_ingredient_model import RecipeIngredientModel
 from src.infrastructure.database.models.recipe_measurement_model import RecipeMeasurementModel
 from src.infrastructure.database.models.recipe_model import RecipeModel
+from src.infrastructure.database.models.production_order_model import ProductionOrderModel
 
 
 class RecipeRepository:
@@ -190,3 +191,11 @@ class RecipeRepository:
             .order_by(RecipeModel.created_at.desc())
         )
         return [self._to_entity(model) for model in result.scalars().all()]
+
+    async def has_production_references(self, recipe_id: int) -> bool:
+        result = await self._session.execute(
+            select(ProductionOrderModel.id)
+            .where(ProductionOrderModel.recipe_version_id == recipe_id)
+            .limit(1)
+        )
+        return result.scalar_one_or_none() is not None

@@ -2,6 +2,7 @@ from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.use_cases.recipe.create_recipe_use_case import CreateRecipeUseCase
+from src.application.use_cases.recipe.delete_recipe_use_case import DeleteRecipeUseCase
 from src.application.use_cases.recipe.edit_recipe_use_case import EditRecipeUseCase
 from src.application.use_cases.recipe.scale_recipe_use_case import ScaleRecipeUseCase
 from src.application.use_cases.recipe.get_recipe_by_id_use_case import GetRecipeByIdUseCase
@@ -28,6 +29,12 @@ def get_create_recipe_use_case(
         ItemRepository(session),
         UomRepository(session),
     )
+
+
+def get_delete_recipe_use_case(
+    session: AsyncSession = Depends(get_db),
+) -> DeleteRecipeUseCase:
+    return DeleteRecipeUseCase(RecipeRepository(session))
 
 
 def get_edit_recipe_use_case(

@@ -1,4 +1,13 @@
-from sqlalchemy import Column, BigInteger, Numeric, VARCHAR, Date, TIMESTAMP, ForeignKey
+from sqlalchemy import (
+    Column,
+    BigInteger,
+    CheckConstraint,
+    Numeric,
+    VARCHAR,
+    Date,
+    TIMESTAMP,
+    ForeignKey,
+)
 from sqlalchemy.orm import relationship
 
 from src.infrastructure.database.base import Base
@@ -32,10 +41,18 @@ class ProductionOutputModel(Base):
 
 class ProductionOrderModel(Base):
     __tablename__ = "production_order"
+    __table_args__ = (
+        CheckConstraint(
+            "(bom_id IS NOT NULL AND recipe_version_id IS NULL) OR "
+            "(bom_id IS NULL AND recipe_version_id IS NOT NULL)",
+            name="ck_production_order_one_recipe_source",
+        ),
+    )
 
     id                = Column(BigInteger,     primary_key=True, autoincrement=True, nullable=False)
     item_id           = Column(BigInteger,     ForeignKey("item.id"), nullable=False)
-    bom_id            = Column(BigInteger,     ForeignKey("bom.id"), nullable=False)
+    bom_id            = Column(BigInteger,     ForeignKey("bom.id"), nullable=True)
+    recipe_version_id = Column(BigInteger,     ForeignKey("recipe.id", ondelete="RESTRICT"), nullable=True)
     planned_quantity  = Column(Numeric(14, 4), nullable=False)
     produced_quantity = Column(Numeric(14, 4), nullable=False, default=0)
     status            = Column(VARCHAR(20),    nullable=False, default="PLANNED")

@@ -11,7 +11,10 @@ from src.domain.repositories.inventory_lot_repository import IInventoryLotReposi
 from src.domain.services.audit_log_service import AuditLogService
 from src.domain.services.production_stock_service import ProductionStockService
 from src.application.use_cases.production_order.create_production_order import CreateProductionOrderUseCase
-from src.domain.exceptions.production_exceptions import BomNotFoundException
+from src.domain.repositories.item_repository import IItemRepostory
+from src.domain.repositories.recipe_repository import IRecipeRepository
+from src.domain.repositories.uom_repository import IUomRepository
+from src.application.use_cases.production_order.production_formula_resolver import ProductionFormulaResolver
 
 
 class PlanProductionOrderUseCase:
@@ -33,28 +36,37 @@ class PlanProductionOrderUseCase:
         balance_repository: IInventoryBalanceRepository,
         lot_repository: IInventoryLotRepository,
         audit_log_service: AuditLogService | None = None,
+        recipe_repository: IRecipeRepository | None = None,
+        item_repository: IItemRepostory | None = None,
+        uom_repository: IUomRepository | None = None,
     ) -> None:
         self._production_order_repository = production_order_repository
         self._bom_repository = bom_repository
         self._stock_service = ProductionStockService(balance_repository, lot_repository)
         self._audit_log_service = audit_log_service
+        self._formula_resolver = ProductionFormulaResolver(
+            bom_repository, recipe_repository, item_repository, uom_repository
+        )
         self._create_use_case = CreateProductionOrderUseCase(
-            production_order_repository, bom_repository
+            production_order_repository, bom_repository, recipe_repository
         )
 
     async def execute(
         self,
         item_id: int,
-        bom_id: int,
+        bom_id: int | None,
         planned_quantity: Decimal,
         schedule_date=None,
         description: str = None,
         user_id: int | None = None,
+        recipe_version_id: int | None = None,
     ):
-        # 1. Obtener BOM detallada
-        bom = await self._bom_repository.get_detailed_bom_by_id(bom_id)
-        if bom is None:
-            raise BomNotFoundException(bom_id)
+        # Resolve the selected, immutable formulation snapshot.
+        bom = await self._formula_resolver.resolve_for_planning(
+            item_id=item_id,
+            bom_id=bom_id,
+            recipe_version_id=recipe_version_id,
+        )
 
         # 2. Verificar stock (sin crear nada)
         # Usamos un order_id temporal para la excepción; se reemplazará tras crear
@@ -68,6 +80,7 @@ class PlanProductionOrderUseCase:
         order = await self._create_use_case.execute(
             item_id=item_id,
             bom_id=bom_id,
+            recipe_version_id=recipe_version_id,
             planned_quantity=planned_quantity,
             schedule_date=schedule_date,
             description=description,

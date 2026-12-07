@@ -20,6 +20,10 @@ from src.domain.exceptions.production_exceptions import (
     ProductionOrderCannotBeCancelledException,
     BomNotFoundException,
 )
+from src.domain.repositories.recipe_repository import IRecipeRepository
+from src.domain.repositories.item_repository import IItemRepostory
+from src.domain.repositories.uom_repository import IUomRepository
+from src.application.use_cases.production_order.production_formula_resolver import ProductionFormulaResolver
 
 
 class CancelProductionOrderUseCase:
@@ -44,9 +48,15 @@ class CancelProductionOrderUseCase:
         lot_repository: IInventoryLotRepository,
         transaction_repository: IInventoryTransactionRepository,
         audit_log_service: AuditLogService | None = None,
+        recipe_repository: IRecipeRepository | None = None,
+        item_repository: IItemRepostory | None = None,
+        uom_repository: IUomRepository | None = None,
     ) -> None:
         self._production_order_repository = production_order_repository
         self._bom_repository = bom_repository
+        self._formula_resolver = ProductionFormulaResolver(
+            bom_repository, recipe_repository, item_repository, uom_repository
+        )
         self._balance_repository = balance_repository
         self._lot_repository = lot_repository
         self._transaction_repository = transaction_repository
@@ -64,13 +74,17 @@ class CancelProductionOrderUseCase:
                 order_id, order.status.value
             )
 
-        # 2. Obtener la BOM (cabecera y líneas, suficiente para liberar reservas)
-        bom = await self._bom_repository.get_by_id(order.bom_id)
-        if bom is None:
-            raise BomNotFoundException(order.bom_id)
+        # 2. Resolve the exact formulation snapshot pinned to this order.
+        if order.recipe_version_id is not None:
+            formula = await self._formula_resolver.resolve_for_order(order)
+            await self._release_recipe_reservations(order, formula)
+        else:
+            bom = await self._bom_repository.get_by_id(order.bom_id)
+            if bom is None:
+                raise BomNotFoundException(order.bom_id)
+            await self._release_reservations(order, bom)
 
-        # 3. Liberar reservas y registrar movimientos PRODUCTION_CANCEL
-        await self._release_reservations(order, bom)
+        # 3. Release reservations and record cancellation transactions.
 
         # 4. Cancelar la orden
         order.cancel()
@@ -86,6 +100,38 @@ class CancelProductionOrderUseCase:
             )
 
         return order
+
+    async def _release_recipe_reservations(self, order: ProductionOrder, formula: dict) -> None:
+        scale = order.planned_quantity / formula["quantity"]
+        for line in formula["lines"]:
+            remaining = line["quantity"] * scale
+            lots = await self._lot_repository.get_available_by_item_fefo(
+                line["component_item_id"]
+            )
+            for lot in lots:
+                if remaining <= Decimal("0"):
+                    break
+                balance = await self._balance_repository.get_by_lot(
+                    line["component_item_id"], lot.id
+                )
+                if balance is None:
+                    continue
+                to_release = min(balance.reserved_quantity, remaining)
+                if to_release <= Decimal("0"):
+                    continue
+                balance.release_reservation(to_release)
+                await self._balance_repository.save(balance)
+                await self._transaction_repository.add(
+                    InventoryTransaction.record(
+                        item_id=line["component_item_id"],
+                        lot_id=lot.id,
+                        signed_quantity=to_release,
+                        transaction_type=TransactionType.PRODUCTION_CANCEL.value,
+                        reference_type="production_order",
+                        reference_id=order.id,
+                    )
+                )
+                remaining -= to_release
 
     async def _release_reservations(self, order: ProductionOrder, bom: Bom) -> None:
         """

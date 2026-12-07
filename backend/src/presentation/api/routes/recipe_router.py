@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Response, status
 
 from src.application.dtos.recipe.recipe_commands_dtos import (
     CreateRecipeCommand,
@@ -6,6 +6,7 @@ from src.application.dtos.recipe.recipe_commands_dtos import (
     CreateRecipeMeasurementData,
 )
 from src.application.use_cases.recipe.create_recipe_use_case import CreateRecipeUseCase
+from src.application.use_cases.recipe.delete_recipe_use_case import DeleteRecipeUseCase
 from src.application.use_cases.recipe.edit_recipe_use_case import EditRecipeUseCase
 from src.application.use_cases.recipe.scale_recipe_use_case import ScaleRecipeUseCase
 from src.application.use_cases.recipe.get_recipe_by_id_use_case import GetRecipeByIdUseCase
@@ -15,6 +16,7 @@ from src.domain.entities.user import User
 from src.presentation.dependencies.auth import get_current_user
 from src.presentation.dependencies.use_cases.recipe import (
     get_create_recipe_use_case,
+    get_delete_recipe_use_case,
     get_edit_recipe_use_case,
     get_list_active_recipes_use_case,
     get_list_recipe_versions_use_case,
@@ -53,6 +55,16 @@ async def get_recipe(
     use_case: GetRecipeByIdUseCase = Depends(get_recipe_by_id_use_case),
 ):
     return await use_case.execute(recipe_id)
+
+
+@router.delete("/{recipe_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_recipe(
+    recipe_id: int,
+    use_case: DeleteRecipeUseCase = Depends(get_delete_recipe_use_case),
+    _current_user: User = Depends(get_current_user),
+):
+    await use_case.execute(recipe_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.put("/{recipe_id}", response_model=RecipeResponseSchema)
