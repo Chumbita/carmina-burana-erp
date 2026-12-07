@@ -46,6 +46,24 @@ const SupplierDetailPage = lazy(() =>
   })),
 );
 
+const KegConfigPage = lazy(() =>
+  import('@/features/kegs/config').then((module) => ({
+    default: module.KegConfigPage,
+  })),
+);
+
+const KegFillPage = lazy(() =>
+  import('@/features/kegs/fill').then((module) => ({
+    default: module.KegFillPage,
+  })),
+);
+
+const KegFleetPage = lazy(() =>
+  import('@/features/kegs/fleet').then((module) => ({
+    default: module.KegFleetPage,
+  })),
+);
+
 const BrandsPage = lazy(() =>
   import('@/features/inventory/brands').then((module) => ({
     default: module.BrandsPage,
@@ -175,6 +193,18 @@ export const router = createBrowserRouter([
       {
         path: "/produccion/cocciones/:orderId",
         element: <ProductionOrderDetailPage />,
+      },
+      {
+        path: "/barriles",
+        element: <KegFleetPage />,
+      },
+      {
+        path: "/barriles/embarrilar",
+        element: <KegFillPage />,
+      },
+      {
+        path: "/barriles/configuracion",
+        element: <KegConfigPage />,
       },
       {
         path: "/production/cookings",

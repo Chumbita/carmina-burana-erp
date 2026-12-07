@@ -94,3 +94,9 @@ api_router.include_router(notification_router)
 # ════════════════════════════════
 from src.presentation.api.routes.inventory_dashboard_router import router as inventory_dashboard_router
 api_router.include_router(inventory_dashboard_router)
+
+# ════════════════════════════════
+# KEG ROUTER
+# ════════════════════════════════
+from src.presentation.api.routes.keg_router import keg_router
+api_router.include_router(keg_router)

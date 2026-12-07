@@ -38,6 +38,17 @@ from src.domain.exceptions.production_exceptions import (
     InsufficientStockForProductionException,
 )
 
+from src.domain.exceptions.keg_exceptions import (
+    DuplicateKegCatalogEntryError,
+    KegCatalogEntryNotFoundError,
+    KegCodeTakenError,
+    KegNotFoundError,
+    KegsTakenError,
+    NotEnoughKegsError,
+    LotAlreadyFilledError,
+    LotNotFillableError,
+)
+
 
 def register_exception_handlers(app: FastAPI) -> None:
 
@@ -172,3 +183,38 @@ def register_exception_handlers(app: FastAPI) -> None:
                 }
             }
         )
+
+    # ======================
+    # KEG EXCEPTIONS
+    # ======================
+    @app.exception_handler(DuplicateKegCatalogEntryError)
+    async def duplicate_keg_catalog_entry_handler(request: Request, exc: DuplicateKegCatalogEntryError):
+        return JSONResponse(status_code=409, content={"detail": str(exc)})
+
+    @app.exception_handler(KegCatalogEntryNotFoundError)
+    async def keg_catalog_entry_not_found_handler(request: Request, exc: KegCatalogEntryNotFoundError):
+        return JSONResponse(status_code=404, content={"detail": str(exc)})
+
+    @app.exception_handler(LotNotFillableError)
+    async def lot_not_fillable_handler(request: Request, exc: LotNotFillableError):
+        return JSONResponse(status_code=422, content={"detail": str(exc)})
+
+    @app.exception_handler(LotAlreadyFilledError)
+    async def lot_already_filled_handler(request: Request, exc: LotAlreadyFilledError):
+        return JSONResponse(status_code=409, content={"detail": str(exc)})
+
+    @app.exception_handler(KegNotFoundError)
+    async def keg_not_found_handler(request: Request, exc: KegNotFoundError):
+        return JSONResponse(status_code=404, content={"detail": str(exc)})
+
+    @app.exception_handler(KegCodeTakenError)
+    async def keg_code_taken_handler(request: Request, exc: KegCodeTakenError):
+        return JSONResponse(status_code=409, content={"detail": str(exc)})
+
+    @app.exception_handler(NotEnoughKegsError)
+    async def not_enough_kegs_handler(request: Request, exc: NotEnoughKegsError):
+        return JSONResponse(status_code=409, content={"detail": str(exc)})
+
+    @app.exception_handler(KegsTakenError)
+    async def kegs_taken_handler(request: Request, exc: KegsTakenError):
+        return JSONResponse(status_code=409, content={"detail": str(exc)})

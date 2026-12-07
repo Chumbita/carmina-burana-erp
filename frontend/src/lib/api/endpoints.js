@@ -102,4 +102,15 @@ export const ENDPOINTS = {
     GET_MANUFACTURABLE: '/items/manufacturable-items',
     GET_ITEM_BOM: (item_id) => `/items/${item_id}/bom`,
   },
+  // Kegs (barriles)
+  KEGS: {
+    CONFIG: (catalog) => `/kegs/config/${catalog}`,
+    CONFIG_ENTRY: (catalog, id) => `/kegs/config/${catalog}/${id}`,
+    LIST: '/kegs',
+    REGISTER: '/kegs',
+    CHANGE_STATE: '/kegs/state',
+    FILLABLE_LOTS: '/kegs/fillable-lots',
+    FILL_PLAN: (lotId) => `/kegs/fillable-lots/${lotId}/recommendation`,
+    FILL: '/kegs/fill',
+  },
 };

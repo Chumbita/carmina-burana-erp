@@ -28,6 +28,7 @@ const routeNames = {
   productos: "Productos Terminados",
   alertas: "Alertas de Stock",
   barriles: "Barriles",
+  embarrilar: "Embarrilar",
   estado: "Estado de Barriles",
   movimientos: "Movimientos",
   distribucion: "Distribución",

@@ -93,4 +93,12 @@ export const queryKeys = {
 
   // Bandeja de notificaciones del usuario.
   notifications: createResourceKeys("notifications"),
+
+  // Módulo de barriles: catálogos configurables (estados, ubicaciones, capacidades).
+  kegs: {
+    ...createResourceKeys("kegs"),
+    catalog: (catalog) => ["kegs", "config", catalog],
+    fillableLots: () => ["kegs", "fillable-lots"],
+    fillPlan: (lotId) => ["kegs", "fillable-lots", lotId, "recommendation"],
+  },
 };
