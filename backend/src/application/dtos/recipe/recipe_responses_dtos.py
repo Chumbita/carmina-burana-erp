@@ -1,0 +1,40 @@
+from dataclasses import dataclass, field
+from datetime import datetime
+from decimal import Decimal
+from typing import Optional
+
+
+@dataclass
+class RecipeIngredientResponse:
+    id: Optional[int]
+    ingredient_item_id: int
+    ingredient_item_name: str
+    quantity: Decimal
+    uom_id: int
+    uom_symbol: str
+
+
+@dataclass
+class RecipeMeasurementResponse:
+    id: Optional[int]
+    name: str
+    value: Decimal
+    unit: str
+
+
+@dataclass
+class RecipeResponse:
+    id: int
+    beer_id: int
+    beer_name: str
+    version: int
+    is_active: bool
+    reference_quantity: Decimal
+    expected_quantity: Decimal
+    volume_uom_id: int
+    volume_uom_symbol: str
+    valid_from: datetime
+    valid_to: Optional[datetime]
+    created_at: datetime
+    ingredients: list[RecipeIngredientResponse] = field(default_factory=list)
+    measurements: list[RecipeMeasurementResponse] = field(default_factory=list)

@@ -1,0 +1,65 @@
+from datetime import datetime
+from decimal import Decimal
+from typing import Optional
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class RecipeIngredientRequestSchema(BaseModel):
+    ingredient_item_id: int
+    quantity: Decimal = Field(..., gt=0)
+    uom_id: int
+
+
+class RecipeMeasurementRequestSchema(BaseModel):
+    name: str = Field(..., min_length=1, max_length=80)
+    value: Decimal
+    unit: str = Field(..., min_length=1, max_length=30)
+
+
+class CreateRecipeRequestSchema(BaseModel):
+    beer_id: int
+    reference_quantity: Decimal = Field(..., gt=0)
+    expected_quantity: Decimal = Field(..., gt=0)
+    volume_uom_id: int
+    ingredients: list[RecipeIngredientRequestSchema] = Field(..., min_length=1)
+    measurements: list[RecipeMeasurementRequestSchema] = Field(default_factory=list)
+
+
+class RecipeIngredientResponseSchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: Optional[int]
+    ingredient_item_id: int
+    ingredient_item_name: str
+    quantity: Decimal
+    uom_id: int
+    uom_symbol: str
+
+
+class RecipeMeasurementResponseSchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: Optional[int]
+    name: str
+    value: Decimal
+    unit: str
+
+
+class RecipeResponseSchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    beer_id: int
+    beer_name: str
+    version: int
+    is_active: bool
+    reference_quantity: Decimal
+    expected_quantity: Decimal
+    volume_uom_id: int
+    volume_uom_symbol: str
+    valid_from: datetime
+    valid_to: Optional[datetime]
+    created_at: datetime
+    ingredients: list[RecipeIngredientResponseSchema]
+    measurements: list[RecipeMeasurementResponseSchema]

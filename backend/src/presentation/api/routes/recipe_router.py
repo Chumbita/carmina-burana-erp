@@ -1,0 +1,84 @@
+from fastapi import APIRouter, Depends, status
+
+from src.application.dtos.recipe.recipe_commands_dtos import (
+    CreateRecipeCommand,
+    CreateRecipeIngredientData,
+    CreateRecipeMeasurementData,
+)
+from src.application.use_cases.recipe.create_recipe_use_case import CreateRecipeUseCase
+from src.application.use_cases.recipe.get_recipe_by_id_use_case import GetRecipeByIdUseCase
+from src.application.use_cases.recipe.list_active_recipes_use_case import ListActiveRecipesUseCase
+from src.application.use_cases.recipe.list_recipe_versions_use_case import ListRecipeVersionsUseCase
+from src.domain.entities.user import User
+from src.presentation.dependencies.auth import get_current_user
+from src.presentation.dependencies.use_cases.recipe import (
+    get_create_recipe_use_case,
+    get_list_active_recipes_use_case,
+    get_list_recipe_versions_use_case,
+    get_recipe_by_id_use_case,
+)
+from src.presentation.schemas.recipe_schemas import (
+    CreateRecipeRequestSchema,
+    RecipeResponseSchema,
+)
+
+
+router = APIRouter(prefix="/recipes", tags=["Beer recipes"])
+
+
+@router.get("", response_model=list[RecipeResponseSchema])
+async def list_active_recipes(
+    use_case: ListActiveRecipesUseCase = Depends(get_list_active_recipes_use_case),
+):
+    return await use_case.execute()
+
+
+@router.get("/beers/{beer_id}/versions", response_model=list[RecipeResponseSchema])
+async def list_recipe_versions(
+    beer_id: int,
+    use_case: ListRecipeVersionsUseCase = Depends(get_list_recipe_versions_use_case),
+):
+    return await use_case.execute(beer_id)
+
+
+@router.get("/{recipe_id}", response_model=RecipeResponseSchema)
+async def get_recipe(
+    recipe_id: int,
+    use_case: GetRecipeByIdUseCase = Depends(get_recipe_by_id_use_case),
+):
+    return await use_case.execute(recipe_id)
+
+
+@router.post(
+    "",
+    status_code=status.HTTP_201_CREATED,
+    response_model=RecipeResponseSchema,
+)
+async def create_recipe(
+    body: CreateRecipeRequestSchema,
+    use_case: CreateRecipeUseCase = Depends(get_create_recipe_use_case),
+    _current_user: User = Depends(get_current_user),
+):
+    command = CreateRecipeCommand(
+        beer_id=body.beer_id,
+        reference_quantity=body.reference_quantity,
+        expected_quantity=body.expected_quantity,
+        volume_uom_id=body.volume_uom_id,
+        ingredients=[
+            CreateRecipeIngredientData(
+                ingredient_item_id=line.ingredient_item_id,
+                quantity=line.quantity,
+                uom_id=line.uom_id,
+            )
+            for line in body.ingredients
+        ],
+        measurements=[
+            CreateRecipeMeasurementData(
+                name=measurement.name,
+                value=measurement.value,
+                unit=measurement.unit,
+            )
+            for measurement in body.measurements
+        ],
+    )
+    return await use_case.execute(command)
