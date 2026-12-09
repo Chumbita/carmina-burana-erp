@@ -1,3 +1,4 @@
+from datetime import datetime
 from decimal import Decimal
 
 import pytest
@@ -143,6 +144,21 @@ async def test_list_versions_returns_complete_history_and_get_by_id_returns_snap
     assert detail.is_active is False
     assert detail.expected_quantity == Decimal("100") - Decimal("10")
     assert second.id != first.id
+
+
+@pytest.mark.asyncio
+async def test_get_by_id_returns_deactivated_recipe_for_read_only_detail():
+    create, repository = make_create_use_case()
+    recipe = await create.execute(make_command())
+    stored = repository.rows[0]
+    stored.is_active = False
+    stored.deleted_at = datetime(2026, 1, 11)
+    mapper = RecipeResponseMapper(FakeItemRepository(), FakeUomRepository())
+
+    detail = await GetRecipeByIdUseCase(repository, mapper).execute(recipe.id)
+
+    assert detail.id == recipe.id
+    assert detail.is_active is False
 
 
 @pytest.mark.asyncio

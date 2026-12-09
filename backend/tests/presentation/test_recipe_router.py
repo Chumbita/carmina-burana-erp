@@ -175,6 +175,8 @@ def test_list_active_and_version_history_endpoints():
     history = client.get("/recipes/beers/10/versions")
 
     assert active.status_code == 200
+    assert isinstance(active.json(), list)
+    assert [row["version"] for row in active.json()] == [2, 1]
     assert history.status_code == 200
     assert [row["version"] for row in history.json()] == [2, 1]
 

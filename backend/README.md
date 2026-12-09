@@ -72,7 +72,9 @@ Esto te va a generar automáticamente un archivo en `alembic/versions`.
 Las recetas son snapshots versionados independientes de BOM. Cada versión se almacena como un registro distinto asociado a `beer.item_id`; editar crea una sucesora y no modifica versiones anteriores.
 
 - `POST /recipes`: crea una primera receta o una sucesora. El cuerpo incluye `beer_id`, `reference_quantity`, `expected_quantity`, `volume_uom_id`, `ingredients` y, opcionalmente, `measurements`.
-- `GET /recipes`: lista las versiones activas.
+- `GET /recipes`: conserva la lista simple de versiones activas.
+- `GET /recipes/paginated?page=1&page_size=20&q=<nombre>&status=active|inactive|all`: listado resumido, filtrado y paginado en base de datos; `status` predetermina `active`, `page_size` se limita a 20, e `inactive`/`all` incluyen versiones descontinuadas.
+- `GET /recipes/options`: opciones de cervezas válidas y UOM de volumen para los formularios de receta.
 - `GET /recipes/beers/{beer_id}/versions`: consulta el historial de versiones de una cerveza.
 - `GET /recipes/{recipe_id}`: obtiene el snapshot completo de una versión.
 - `PUT /recipes/{recipe_id}`: crea una versión sucesora; el ID indicado debe corresponder a la versión activa.

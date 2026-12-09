@@ -8,6 +8,12 @@ from src.application.use_cases.recipe.scale_recipe_use_case import ScaleRecipeUs
 from src.application.use_cases.recipe.get_recipe_by_id_use_case import GetRecipeByIdUseCase
 from src.application.use_cases.recipe.list_active_recipes_use_case import ListActiveRecipesUseCase
 from src.application.use_cases.recipe.list_recipe_versions_use_case import ListRecipeVersionsUseCase
+from src.application.use_cases.recipe.list_recipes_paginated_use_case import (
+    ListRecipesPaginatedUseCase,
+)
+from src.application.use_cases.recipe.list_recipe_form_options_use_case import (
+    ListRecipeFormOptionsUseCase,
+)
 from src.application.use_cases.recipe.recipe_response_mapper import RecipeResponseMapper
 from src.infrastructure.database.deps import get_db
 from src.infrastructure.database.repositories.beer_repository import BeerRepository
@@ -64,6 +70,18 @@ def get_list_active_recipes_use_case(
     session: AsyncSession = Depends(get_db),
 ) -> ListActiveRecipesUseCase:
     return ListActiveRecipesUseCase(RecipeRepository(session), _response_mapper(session))
+
+
+def get_list_recipe_form_options_use_case(
+    session: AsyncSession = Depends(get_db),
+) -> ListRecipeFormOptionsUseCase:
+    return ListRecipeFormOptionsUseCase(RecipeRepository(session))
+
+
+def get_list_recipes_paginated_use_case(
+    session: AsyncSession = Depends(get_db),
+) -> ListRecipesPaginatedUseCase:
+    return ListRecipesPaginatedUseCase(RecipeRepository(session))
 
 
 def get_list_recipe_versions_use_case(

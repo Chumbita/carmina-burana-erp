@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, Response, status
+from typing import Literal
+
+from fastapi import APIRouter, Depends, Query, Response, status
 
 from src.application.dtos.recipe.recipe_commands_dtos import (
     CreateRecipeCommand,
@@ -12,6 +14,12 @@ from src.application.use_cases.recipe.scale_recipe_use_case import ScaleRecipeUs
 from src.application.use_cases.recipe.get_recipe_by_id_use_case import GetRecipeByIdUseCase
 from src.application.use_cases.recipe.list_active_recipes_use_case import ListActiveRecipesUseCase
 from src.application.use_cases.recipe.list_recipe_versions_use_case import ListRecipeVersionsUseCase
+from src.application.use_cases.recipe.list_recipes_paginated_use_case import (
+    ListRecipesPaginatedUseCase,
+)
+from src.application.use_cases.recipe.list_recipe_form_options_use_case import (
+    ListRecipeFormOptionsUseCase,
+)
 from src.domain.entities.user import User
 from src.presentation.dependencies.auth import get_current_user
 from src.presentation.dependencies.use_cases.recipe import (
@@ -20,15 +28,20 @@ from src.presentation.dependencies.use_cases.recipe import (
     get_edit_recipe_use_case,
     get_list_active_recipes_use_case,
     get_list_recipe_versions_use_case,
+    get_list_recipes_paginated_use_case,
+    get_list_recipe_form_options_use_case,
     get_scale_recipe_use_case,
     get_recipe_by_id_use_case,
 )
 from src.presentation.schemas.recipe_schemas import (
     CreateRecipeRequestSchema,
+    RecipeFormOptionsSchema,
+    RecipePaginatedResponseSchema,
     RecipeResponseSchema,
     ScaleRecipeRequestSchema,
     ScaledRecipeResponseSchema,
 )
+from src.shared.pagination import parse_pagination
 
 
 router = APIRouter(prefix="/recipes", tags=["Beer recipes"])
@@ -47,6 +60,45 @@ async def list_recipe_versions(
     use_case: ListRecipeVersionsUseCase = Depends(get_list_recipe_versions_use_case),
 ):
     return await use_case.execute(beer_id)
+
+
+@router.get("/options", response_model=RecipeFormOptionsSchema)
+async def list_recipe_form_options(
+    use_case: ListRecipeFormOptionsUseCase = Depends(
+        get_list_recipe_form_options_use_case
+    ),
+):
+    return await use_case.execute()
+
+
+@router.get("/paginated", response_model=RecipePaginatedResponseSchema)
+async def list_recipes_paginated(
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1),
+    q: str | None = None,
+    status_filter: Literal["active", "inactive", "all"] = Query(
+        default="active", alias="status"
+    ),
+    use_case: ListRecipesPaginatedUseCase = Depends(
+        get_list_recipes_paginated_use_case
+    ),
+):
+    params = parse_pagination(page, page_size)
+    search_term = q.strip() if q else None
+    result = await use_case.execute(
+        params,
+        q=search_term or None,
+        status=status_filter,
+    )
+    return RecipePaginatedResponseSchema(
+        data=result.items,
+        pagination={
+            "page": result.params.page,
+            "page_size": result.params.page_size,
+            "total_items": result.total_items,
+            "total_pages": result.total_pages,
+        },
+    )
 
 
 @router.get("/{recipe_id}", response_model=RecipeResponseSchema)

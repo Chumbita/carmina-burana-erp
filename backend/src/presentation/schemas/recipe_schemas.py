@@ -86,3 +86,42 @@ class RecipeResponseSchema(BaseModel):
     created_at: datetime
     ingredients: list[RecipeIngredientResponseSchema]
     measurements: list[RecipeMeasurementResponseSchema]
+
+
+class RecipeBeerOptionSchema(BaseModel):
+    id: int
+    name: str
+
+
+class RecipeUomOptionSchema(BaseModel):
+    id: int
+    name: str
+    symbol: str
+
+
+class RecipeFormOptionsSchema(BaseModel):
+    beers: list[RecipeBeerOptionSchema]
+    volume_uoms: list[RecipeUomOptionSchema]
+
+
+class RecipePaginationSchema(BaseModel):
+    page: int
+    page_size: int
+    total_items: int
+    total_pages: int
+
+
+class RecipeSummaryResponseSchema(BaseModel):
+    id: int
+    beer_name: str
+    version: int
+    is_active: bool
+    reference_quantity: Decimal
+    expected_quantity: Decimal
+    volume_uom_symbol: str
+    valid_from: datetime
+
+
+class RecipePaginatedResponseSchema(BaseModel):
+    data: list[RecipeSummaryResponseSchema]
+    pagination: RecipePaginationSchema

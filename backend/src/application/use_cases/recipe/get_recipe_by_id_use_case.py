@@ -14,7 +14,7 @@ class GetRecipeByIdUseCase:
         self._response_mapper = response_mapper
 
     async def execute(self, recipe_id: int) -> RecipeResponse:
-        recipe = await self._recipe_repository.get_by_id(recipe_id)
+        recipe = await self._recipe_repository.get_detail_by_id(recipe_id)
         if recipe is None:
             raise RecipeNotFoundException(recipe_id)
         return await self._response_mapper.map(recipe)

@@ -10,10 +10,15 @@ from src.domain.exceptions.recipe_exceptions import (
     RecipeNotFoundException,
     RecipeVersionConflictException,
 )
+from src.domain.value_objects.uom_type import UomType
+from src.infrastructure.database.models.beer_model import BeerModel
+from src.infrastructure.database.models.item_model import ItemModel
 from src.infrastructure.database.models.recipe_ingredient_model import RecipeIngredientModel
 from src.infrastructure.database.models.recipe_measurement_model import RecipeMeasurementModel
 from src.infrastructure.database.models.recipe_model import RecipeModel
+from src.infrastructure.database.models.uom_model import UomModel
 from src.infrastructure.database.models.production_order_model import ProductionOrderModel
+from src.infrastructure.database.pagination import paginate
 
 
 class RecipeRepository:
@@ -145,6 +150,15 @@ class RecipeRepository:
         model = result.scalar_one_or_none()
         return self._to_entity(model) if model else None
 
+    async def get_detail_by_id(self, recipe_id: int) -> Optional[Recipe]:
+        result = await self._session.execute(
+            select(RecipeModel)
+            .where(RecipeModel.id == recipe_id)
+            .options(*self._options())
+        )
+        model = result.scalar_one_or_none()
+        return self._to_entity(model) if model else None
+
     async def get_active_by_beer_id(
         self, beer_id: int, *, for_update: bool = False
     ) -> Optional[Recipe]:
@@ -196,6 +210,62 @@ class RecipeRepository:
             .order_by(RecipeModel.created_at.desc())
         )
         return [self._to_entity(model) for model in result.scalars().all()]
+
+    async def list_beer_options(self) -> Sequence[tuple[int, str]]:
+        result = await self._session.execute(
+            select(BeerModel.item_id, ItemModel.name)
+            .join(ItemModel, ItemModel.id == BeerModel.item_id)
+            .where(ItemModel.deleted_at.is_(None))
+            .order_by(ItemModel.name.asc(), BeerModel.item_id.asc())
+        )
+        return [(row.item_id, row.name) for row in result.all()]
+
+    async def list_volume_uom_options(self) -> Sequence[tuple[int, str, str]]:
+        result = await self._session.execute(
+            select(UomModel.id, UomModel.name, UomModel.symbol)
+            .where(UomModel.uom_type == UomType.VOLUME.value)
+            .order_by(UomModel.name.asc(), UomModel.id.asc())
+        )
+        return [(row.id, row.name, row.symbol) for row in result.all()]
+
+    async def list_paginated(
+        self,
+        *,
+        offset: int,
+        limit: int,
+        q: str | None,
+        status: str,
+    ) -> tuple[Sequence[dict], int]:
+        statement = (
+            select(
+                RecipeModel.id,
+                ItemModel.name.label("beer_name"),
+                RecipeModel.version,
+                RecipeModel.is_active,
+                RecipeModel.reference_quantity,
+                RecipeModel.expected_quantity,
+                UomModel.symbol.label("volume_uom_symbol"),
+                RecipeModel.valid_from,
+            )
+            .join(ItemModel, ItemModel.id == RecipeModel.beer_id)
+            .join(UomModel, UomModel.id == RecipeModel.volume_uom_id)
+            .order_by(RecipeModel.created_at.desc(), RecipeModel.id.desc())
+        )
+        if status == "active":
+            statement = statement.where(RecipeModel.is_active.is_(True))
+        elif status == "inactive":
+            statement = statement.where(RecipeModel.is_active.is_(False))
+        if q:
+            statement = statement.where(ItemModel.name.ilike(f"%{q.strip()}%"))
+
+        rows, total = await paginate(
+            self._session,
+            statement,
+            offset=offset,
+            limit=limit,
+        )
+        items = [dict(row._mapping) for row in rows]
+        return items, total
 
     async def has_production_references(self, recipe_id: int) -> bool:
         result = await self._session.execute(

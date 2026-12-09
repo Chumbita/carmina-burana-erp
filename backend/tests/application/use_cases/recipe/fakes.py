@@ -35,6 +35,9 @@ class FakeRecipeRepository:
             None,
         )
 
+    async def get_detail_by_id(self, recipe_id):
+        return next((row for row in self.rows if row.id == recipe_id), None)
+
     async def get_active_by_beer_id(self, beer_id, *, for_update=False):
         return next(
             (

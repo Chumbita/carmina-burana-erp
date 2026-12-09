@@ -23,6 +23,25 @@ class RecipeMeasurementResponse:
 
 
 @dataclass
+class RecipeBeerOptionResponse:
+    id: int
+    name: str
+
+
+@dataclass
+class RecipeUomOptionResponse:
+    id: int
+    name: str
+    symbol: str
+
+
+@dataclass
+class RecipeFormOptionsResponse:
+    beers: list[RecipeBeerOptionResponse] = field(default_factory=list)
+    volume_uoms: list[RecipeUomOptionResponse] = field(default_factory=list)
+
+
+@dataclass
 class RecipeResponse:
     id: int
     beer_id: int
