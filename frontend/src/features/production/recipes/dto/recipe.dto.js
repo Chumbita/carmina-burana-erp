@@ -53,7 +53,10 @@ export function createRecipeFormDefaults() {
     reference_quantity: "",
     expected_quantity: "",
     volume_uom_id: 0,
-    ingredients: [],
+    ingredients: RECIPE_INGREDIENT_GROUPS.map((group) => ({
+      ...DEFAULT_RECIPE_INGREDIENT,
+      category_group: group.id,
+    })),
     measurements: [],
   }
 }
@@ -64,11 +67,15 @@ export function buildRecipePayload(data) {
     reference_quantity: Number(data.reference_quantity),
     expected_quantity: Number(data.expected_quantity),
     volume_uom_id: Number(data.volume_uom_id),
-    ingredients: data.ingredients.map((line) => ({
-      ingredient_item_id: Number(line.ingredient_item_id),
-      quantity: Number(line.quantity),
-      uom_id: Number(line.uom_id),
-    })),
+    ingredients: data.ingredients
+      .filter((line) =>
+        line.ingredient_item_id != null && line.quantity != null && line.uom_id != null,
+      )
+      .map((line) => ({
+        ingredient_item_id: Number(line.ingredient_item_id),
+        quantity: Number(line.quantity),
+        uom_id: Number(line.uom_id),
+      })),
     measurements: (data.measurements ?? []).map((measurement) => ({
       name: measurement.name.trim(),
       value: Number(measurement.value),

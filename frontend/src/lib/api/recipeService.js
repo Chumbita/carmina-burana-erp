@@ -9,8 +9,10 @@ export const recipeService = {
     return response.data
   },
 
-  getOptions: async () => {
-    const response = await privateClient.get(ENDPOINTS.RECIPES.GET_OPTIONS)
+  getOptions: async ({ availableForNewRecipe = false } = {}) => {
+    const params = {}
+    if (availableForNewRecipe) params.available_for_new_recipe = true
+    const response = await privateClient.get(ENDPOINTS.RECIPES.GET_OPTIONS, { params })
     return response.data
   },
 

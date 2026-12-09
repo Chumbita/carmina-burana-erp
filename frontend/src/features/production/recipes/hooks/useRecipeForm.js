@@ -12,7 +12,7 @@ import {
   toRecipeFormValues,
 } from "../dto/recipe.dto"
 
-export function useRecipeForm({ recipe, onSubmit }) {
+export function useRecipeForm({ recipe, onSubmit, allowEmptyIngredientRows = false }) {
   const [error, setError] = useState("")
   const values = useMemo(
     () => (recipe ? toRecipeFormValues(recipe) : createRecipeFormDefaults()),
@@ -33,7 +33,9 @@ export function useRecipeForm({ recipe, onSubmit }) {
   }
 
   function removeIngredient(index) {
-    if (ingredients.fields.length > 1) ingredients.remove(index)
+    if (allowEmptyIngredientRows || ingredients.fields.length > 1) {
+      ingredients.remove(index)
+    }
   }
 
   function addMeasurement() {

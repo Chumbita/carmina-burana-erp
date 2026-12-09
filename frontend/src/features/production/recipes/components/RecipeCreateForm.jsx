@@ -1,10 +1,8 @@
 import { Controller } from "react-hook-form"
-import { Plus, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/Button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card"
 import { Field, FieldLabel } from "@/components/ui/Field"
-import { Input } from "@/components/ui/Input"
 import {
   InputGroup,
   InputGroupAddon,
@@ -22,6 +20,7 @@ import {
   getRecipeIngredientGroup,
   RECIPE_INGREDIENT_GROUPS,
 } from "../dto/recipe.dto"
+import { RecipeIngredientsTable } from "./RecipeIngredientsTable"
 
 function FieldError({ children }) {
   if (!children) return null
@@ -88,19 +87,11 @@ export function RecipeCreateForm({
 
   const ingredients = watch("ingredients") ?? []
 
-  const ingredientRows = ingredientFields.map((line, index) => {
-    const selectedItem = options.items.find(
-      (item) => Number(item.item_id) === Number(ingredients[index]?.ingredient_item_id),
-    )
-    return {
-      line,
-      index,
-      selectedItem,
-      groupId:
-        ingredients[index]?.category_group ??
-        getRecipeIngredientGroup(selectedItem?.category),
-    }
-  })
+  const selectedIngredientIds = new Set(
+    ingredients
+      .map((ingredient) => Number(ingredient.ingredient_item_id))
+      .filter((itemId) => itemId > 0),
+  )
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-5">
@@ -169,127 +160,33 @@ export function RecipeCreateForm({
         const groupItems = options.items.filter(
           (item) => getRecipeIngredientGroup(item.category) === group.id,
         )
-        const groupRows = ingredientRows.filter((row) => row.groupId === group.id)
+        const groupRows = ingredientFields
+          .map((line, index) => ({
+            line,
+            index,
+            groupId:
+              ingredients[index]?.category_group ??
+              getRecipeIngredientGroup(
+                options.items.find(
+                  (item) => Number(item.item_id) === Number(ingredients[index]?.ingredient_item_id),
+                )?.category,
+              ),
+          }))
+          .filter((row) => row.groupId === group.id)
 
         return (
-          <Card key={group.id}>
-            <CardHeader className="flex-row items-center justify-between gap-3">
-              <CardTitle>{group.label}</CardTitle>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={options.loading || groupItems.length === 0}
-                onClick={() => handleAddIngredient(group.id)}
-              >
-                <Plus data-icon="inline-start" /> Agregar insumo
-              </Button>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3">
-              <div className="hidden grid-cols-[4rem_minmax(12rem,2fr)_minmax(8rem,1fr)_2.5rem] gap-3 px-1 text-xs font-medium text-muted-foreground sm:grid">
-                <span>Nro</span>
-                <span>Insumo</span>
-                <span>Cantidad</span>
-                <span />
-              </div>
-              {groupRows.map(({ line, index, selectedItem }, groupIndex) => {
-                const lineErrors = errors.ingredients?.[index]
-                const unit = ingredients[index]?.uom_symbol || selectedItem?.uom_symbol || "—"
-
-                return (
-                  <div
-                    key={line.id}
-                    className="grid gap-3 rounded-md border p-3 sm:grid-cols-[4rem_minmax(12rem,2fr)_minmax(8rem,1fr)_2.5rem] sm:items-end"
-                  >
-                    <Field>
-                      <FieldLabel htmlFor={`recipe-ingredient-number-${index}`}>Nro</FieldLabel>
-                      <Input
-                        id={`recipe-ingredient-number-${index}`}
-                        value={groupIndex + 1}
-                        readOnly
-                        aria-label={`Número de ingrediente ${groupIndex + 1}`}
-                      />
-                    </Field>
-                    <Controller
-                      name={`ingredients.${index}.ingredient_item_id`}
-                      control={control}
-                      render={({ field, fieldState }) => (
-                        <Field data-invalid={fieldState.invalid}>
-                          <FieldLabel htmlFor={`recipe-ingredient-${index}`}>Insumo</FieldLabel>
-                          <Select
-                            value={field.value ? String(field.value) : ""}
-                            onValueChange={(value) => {
-                              const item = options.items.find(
-                                (candidate) => Number(candidate.item_id) === Number(value),
-                              )
-                              field.onChange(Number(value))
-                              setValue(`ingredients.${index}.uom_id`, Number(item?.uom_id ?? 0), {
-                                shouldDirty: true,
-                                shouldValidate: true,
-                              })
-                              setValue(`ingredients.${index}.uom_symbol`, item?.uom_symbol ?? "", {
-                                shouldDirty: true,
-                              })
-                              setValue(`ingredients.${index}.category_group`, group.id)
-                            }}
-                            disabled={options.loading}
-                          >
-                            <SelectTrigger id={`recipe-ingredient-${index}`} aria-invalid={fieldState.invalid} className="w-full">
-                              <SelectValue placeholder="Seleccionar insumo" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {groupItems
-                                .filter((item) => !ingredients.some(
-                                  (selected, selectedIndex) =>
-                                    selectedIndex !== index &&
-                                    Number(selected.ingredient_item_id) === Number(item.item_id),
-                                ))
-                                .map((item) => (
-                                  <SelectItem key={item.item_id} value={String(item.item_id)}>
-                                    {item.name}
-                                  </SelectItem>
-                                ))}
-                            </SelectContent>
-                          </Select>
-                          <FieldError>{fieldState.error?.message}</FieldError>
-                        </Field>
-                      )}
-                    />
-                    <DecimalInputField
-                      control={control}
-                      name={`ingredients.${index}.quantity`}
-                      id={`recipe-ingredient-quantity-${index}`}
-                      label="Cantidad"
-                      unit={unit}
-                      error={lineErrors?.quantity?.message}
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Quitar ingrediente ${groupIndex + 1}`}
-                      disabled={ingredientFields.length <= 1}
-                      onClick={() => handleRemoveIngredient(index)}
-                    >
-                      <Trash2 className="size-4" />
-                    </Button>
-                  </div>
-                )
-              })}
-              {groupRows.length === 0 && (
-                <p className="text-sm text-muted-foreground">
-                  {groupItems.length === 0
-                    ? "No hay insumos disponibles en esta categoría."
-                    : "No se agregaron insumos en esta categoría."}
-                </p>
-              )}
-              {groupRows.map(({ index }) => (
-                <FieldError key={`ingredient-error-${index}`}>
-                  {errors.ingredients?.[index]?.uom_id?.message}
-                </FieldError>
-              ))}
-            </CardContent>
-          </Card>
+          <RecipeIngredientsTable
+            key={group.id}
+            group={group}
+            groupItems={groupItems}
+            groupRows={groupRows}
+            control={control}
+            selectedIngredientIds={selectedIngredientIds}
+            onAddLine={handleAddIngredient}
+            onRemoveLine={handleRemoveIngredient}
+            setValue={setValue}
+            optionsLoading={options.loading}
+          />
         )
       })}
 

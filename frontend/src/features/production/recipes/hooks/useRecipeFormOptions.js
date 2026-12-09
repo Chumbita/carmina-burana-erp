@@ -3,10 +3,14 @@ import { useQuery } from "@tanstack/react-query"
 import { recipeService } from "@/lib/api/recipeService"
 import { queryKeys } from "@/lib/query-keys"
 
-export function useRecipeFormOptions(enabled = true) {
+export function useRecipeFormOptions(
+  enabled = true,
+  { availableForNewRecipe = false } = {},
+) {
+  const optionsParams = { availableForNewRecipe }
   const recipeOptionsQuery = useQuery({
-    queryKey: queryKeys.recipes.options(),
-    queryFn: recipeService.getOptions,
+    queryKey: queryKeys.recipes.options(optionsParams),
+    queryFn: () => recipeService.getOptions(optionsParams),
     enabled,
   })
   return {

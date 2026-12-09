@@ -12,8 +12,11 @@ import { useRecipeFormOptions } from "../hooks/useRecipeFormOptions"
 export default function RecipeCreatePage() {
   const navigate = useNavigate()
   const page = useRecipeCreatePage()
-  const options = useRecipeFormOptions()
-  const formHook = useRecipeForm({ onSubmit: page.createRecipe })
+  const options = useRecipeFormOptions(true, { availableForNewRecipe: true })
+  const formHook = useRecipeForm({
+    onSubmit: page.createRecipe,
+    allowEmptyIngredientRows: true,
+  })
   const literUom = options.volumeUoms.find((uom) => uom.symbol === "L")
   const { getValues, setValue } = formHook
 

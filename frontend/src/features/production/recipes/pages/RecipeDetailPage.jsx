@@ -25,14 +25,28 @@ import { RecipeForm } from "../components/RecipeForm"
 import { useRecipeDetailPage } from "../hooks/useRecipeDetailPage"
 import { useRecipeForm } from "../hooks/useRecipeForm"
 import { useRecipeFormOptions } from "../hooks/useRecipeFormOptions"
-import { formatRecipeDate, getRecipeStatusLabel } from "../dto/recipe.dto"
+import {
+  formatRecipeDate,
+  getRecipeIngredientGroup,
+  getRecipeStatusLabel,
+  RECIPE_INGREDIENT_GROUPS,
+} from "../dto/recipe.dto"
 
 function RecipeInformation({ recipe }) {
+  const yields = [
+    {
+      label: "Rendimiento teórico",
+      value: `${formatDecimal(recipe.reference_quantity)} ${recipe.volume_uom_symbol}`,
+      description: "Volumen de referencia",
+    },
+    {
+      label: "Rendimiento neto",
+      value: `${formatDecimal(recipe.expected_quantity)} ${recipe.volume_uom_symbol}`,
+      description: "Volumen esperado",
+    },
+  ]
   const details = [
     ["Versión", recipe.version],
-    ["Estado", getRecipeStatusLabel(recipe.is_active)],
-    ["Rendimiento de referencia", `${formatDecimal(recipe.reference_quantity)} ${recipe.volume_uom_symbol}`],
-    ["Rendimiento esperado", `${formatDecimal(recipe.expected_quantity)} ${recipe.volume_uom_symbol}`],
     ["Vigente desde", formatRecipeDate(recipe.valid_from)],
     ["Vigente hasta", formatRecipeDate(recipe.valid_to)],
     ["Registrada", formatRecipeDate(recipe.created_at)],
@@ -41,79 +55,117 @@ function RecipeInformation({ recipe }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Datos de la receta</CardTitle>
+        <CardTitle>Resumen de la receta</CardTitle>
       </CardHeader>
-      <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {details.map(([label, value]) => (
-          <div key={label} className="flex flex-col gap-1">
-            <span className="text-xs font-medium text-muted-foreground">{label}</span>
-            <span className="text-sm">{value}</span>
-          </div>
-        ))}
+      <CardContent className="flex flex-col gap-5">
+        <div className="grid grid-cols-2 gap-3">
+          {yields.map((yieldInfo) => (
+            <div key={yieldInfo.label} className="rounded-lg border bg-muted/30 p-3">
+              <p className="text-xs font-medium text-muted-foreground">{yieldInfo.label}</p>
+              <p className="mt-1 text-lg font-semibold tabular-nums">{yieldInfo.value}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{yieldInfo.description}</p>
+            </div>
+          ))}
+        </div>
+        <dl className="grid gap-3">
+          {details.map(([label, value]) => (
+            <div key={label} className="flex items-center justify-between gap-3 border-b pb-2 last:border-0 last:pb-0">
+              <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
+              <dd className="text-sm font-medium text-right">{value}</dd>
+            </div>
+          ))}
+        </dl>
       </CardContent>
     </Card>
   )
 }
 
-function RecipeIngredients({ ingredients }) {
+function RecipeIngredients({ ingredients, items, loading, error }) {
+  const categoryByItemId = new Map(
+    items.map((item) => [Number(item.item_id), item.category]),
+  )
+  const groups = RECIPE_INGREDIENT_GROUPS.map((group) => ({
+    ...group,
+    ingredients: ingredients.filter((line) =>
+      getRecipeIngredientGroup(categoryByItemId.get(Number(line.ingredient_item_id))) === group.id,
+    ),
+  }))
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Ingredientes</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Insumo</TableHead>
-              <TableHead className="text-right">Cantidad</TableHead>
-              <TableHead>Unidad</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {ingredients.map((line) => (
-              <TableRow key={line.id ?? `${line.ingredient_item_id}-${line.uom_id}`}>
-                <TableCell>{line.ingredient_item_name}</TableCell>
-                <TableCell className="text-right">{formatDecimal(line.quantity)}</TableCell>
-                <TableCell>{line.uom_symbol}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
+    <section className="flex flex-col gap-4">
+      <header className="flex items-end justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold">Insumos de la receta</h2>
+          <p className="text-sm text-muted-foreground">
+            Ingredientes agrupados por categoría para el rendimiento de referencia.
+          </p>
+        </div>
+        <Badge variant="secondary">{ingredients.length} insumos</Badge>
+      </header>
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          No se pudieron cargar las categorías de los insumos.
+        </p>
+      )}
+      {loading ? (
+        <Card>
+          <CardContent className="py-6 text-sm text-muted-foreground">
+            Cargando categorías de insumos…
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2">
+          {groups.map((group) => (
+            <Card key={group.id} className="min-w-0 overflow-hidden">
+              <CardHeader className="flex-row items-center justify-between gap-3">
+                <CardTitle>{group.label}</CardTitle>
+                <Badge variant="outline">{group.ingredients.length}</Badge>
+              </CardHeader>
+              <CardContent>
+                {group.ingredients.length === 0 ? (
+                  <p className="rounded-md border border-dashed px-3 py-4 text-center text-xs text-muted-foreground">
+                    Sin insumos en esta categoría.
+                  </p>
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Insumo</TableHead>
+                        <TableHead className="text-right">Cantidad</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {group.ingredients.map((line) => (
+                        <TableRow key={line.id ?? `${line.ingredient_item_id}-${line.uom_id}`}>
+                          <TableCell className="font-medium">{line.ingredient_item_name}</TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            {formatDecimal(line.quantity)} {line.uom_symbol}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+    </section>
   )
 }
 
-function RecipeMeasurements({ measurements }) {
+function RecipeMeasurementsPlaceholder() {
   return (
-    <Card>
-      <CardHeader>
+    <Card className="border-dashed bg-muted/20">
+      <CardHeader className="flex-row items-center justify-between gap-3">
         <CardTitle>Mediciones</CardTitle>
+        <Badge variant="outline">Próxima iteración</Badge>
       </CardHeader>
       <CardContent>
-        {measurements.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Esta receta no registra mediciones.</p>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Medición</TableHead>
-                <TableHead className="text-right">Valor</TableHead>
-                <TableHead>Unidad</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {measurements.map((measurement) => (
-                <TableRow key={measurement.id ?? `${measurement.name}-${measurement.unit}`}>
-                  <TableCell>{measurement.name}</TableCell>
-                  <TableCell className="text-right">{formatDecimal(measurement.value)}</TableCell>
-                  <TableCell>{measurement.unit}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
+        <p className="text-sm text-muted-foreground">
+          La gestión de mediciones de elaboración se incorporará en una próxima iteración.
+        </p>
       </CardContent>
     </Card>
   )
@@ -122,7 +174,7 @@ function RecipeMeasurements({ measurements }) {
 export default function RecipeDetailPage() {
   const navigate = useNavigate()
   const page = useRecipeDetailPage()
-  const options = useRecipeFormOptions(page.editMode)
+  const options = useRecipeFormOptions()
   const formHook = useRecipeForm({ recipe: page.recipe, onSubmit: page.saveRecipe })
 
   if (page.loading) {
@@ -180,11 +232,18 @@ export default function RecipeDetailPage() {
           isEditing
         />
       ) : (
-        <>
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(18rem,1fr)]">
+          <div className="flex min-w-0 flex-col gap-5">
+            <RecipeIngredients
+              ingredients={recipe.ingredients ?? []}
+              items={options.items}
+              loading={options.loading}
+              error={options.error}
+            />
+            <RecipeMeasurementsPlaceholder />
+          </div>
           <RecipeInformation recipe={recipe} />
-          <RecipeIngredients ingredients={recipe.ingredients ?? []} />
-          <RecipeMeasurements measurements={recipe.measurements ?? []} />
-        </>
+        </div>
       )}
 
       <Dialog open={page.deactivateOpen} onOpenChange={(open) => page.setDeactivateOpen(open)}>

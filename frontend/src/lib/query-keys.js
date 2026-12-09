@@ -81,7 +81,7 @@ export const queryKeys = {
 
   recipes: {
     ...createResourceKeys("recipes"),
-    options: () => ["recipes", "options"],
+    options: (params) => ["recipes", "options", params ?? {}],
   },
 
   // Órdenes de producción ("cocinas").
