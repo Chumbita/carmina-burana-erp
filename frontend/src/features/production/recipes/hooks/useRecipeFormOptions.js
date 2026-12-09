@@ -5,9 +5,9 @@ import { queryKeys } from "@/lib/query-keys"
 
 export function useRecipeFormOptions(
   enabled = true,
-  { availableForNewRecipe = false } = {},
+  { availableForNewRecipe = false, includeInactiveIngredients = false } = {},
 ) {
-  const optionsParams = { availableForNewRecipe }
+  const optionsParams = { availableForNewRecipe, includeInactiveIngredients }
   const recipeOptionsQuery = useQuery({
     queryKey: queryKeys.recipes.options(optionsParams),
     queryFn: () => recipeService.getOptions(optionsParams),

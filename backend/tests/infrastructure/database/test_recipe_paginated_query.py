@@ -117,6 +117,21 @@ async def test_new_recipe_beer_options_exclude_beers_with_an_active_recipe():
 
 
 @pytest.mark.asyncio
+async def test_recipe_detail_options_keep_inactive_supply_categories():
+    session = CapturingSession()
+
+    options = await RecipeRepository(session).list_ingredient_options(
+        include_inactive=True
+    )
+
+    sql = str(session.data_statement.compile(dialect=postgresql.dialect())).lower()
+    assert options == []
+    assert "join supply" in sql
+    assert "packaging_supply" not in sql
+    assert "item.status" not in sql
+
+
+@pytest.mark.asyncio
 async def test_volume_uom_options_filter_to_volume_type():
     session = CapturingSession()
 

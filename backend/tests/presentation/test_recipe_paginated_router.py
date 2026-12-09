@@ -44,9 +44,13 @@ def recipe_summary(*, is_active=True):
 class RecipeFormOptionsStub:
     def __init__(self):
         self.available_for_new_recipe = False
+        self.include_inactive_ingredients = False
 
-    async def execute(self, *, available_for_new_recipe=False):
+    async def execute(
+        self, *, available_for_new_recipe=False, include_inactive_ingredients=False
+    ):
         self.available_for_new_recipe = available_for_new_recipe
+        self.include_inactive_ingredients = include_inactive_ingredients
         return RecipeFormOptionsResponse(
             beers=[RecipeBeerOptionResponse(id=10, name="IPA")],
             volume_uoms=[RecipeUomOptionResponse(id=2, name="Liter", symbol="L")],
@@ -179,6 +183,7 @@ def test_recipe_form_options_returns_only_selectable_beers_and_volume_uoms():
 
     assert response.status_code == 200
     assert client.app.state.recipe_options.available_for_new_recipe is False
+    assert client.app.state.recipe_options.include_inactive_ingredients is False
     assert response.json() == {
         "beers": [{"id": 10, "name": "IPA"}],
         "volume_uoms": [{"id": 2, "name": "Liter", "symbol": "L"}],
@@ -192,6 +197,15 @@ def test_recipe_form_options_returns_only_selectable_beers_and_volume_uoms():
             }
         ],
     }
+
+
+def test_recipe_options_include_inactive_categories_for_detail_pages():
+    client, _ = make_client()
+
+    response = client.get("/recipes/options?include_inactive_ingredients=true")
+
+    assert response.status_code == 200
+    assert client.app.state.recipe_options.include_inactive_ingredients is True
 
 
 def test_recipe_options_can_filter_beers_for_new_recipes():

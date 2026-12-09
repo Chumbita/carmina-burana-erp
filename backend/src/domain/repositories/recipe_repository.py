@@ -30,7 +30,9 @@ class IRecipeRepository(Protocol):
 
     async def list_volume_uom_options(self) -> Sequence[tuple[int, str, str]]: ...
 
-    async def list_ingredient_options(self) -> Sequence[tuple[int, str, str, int, str]]: ...
+    async def list_ingredient_options(
+        self, *, include_inactive: bool = False
+    ) -> Sequence[tuple[int, str, str, int, str]]: ...
 
     async def list_paginated(
         self,

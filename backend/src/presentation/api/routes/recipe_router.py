@@ -53,13 +53,15 @@ async def list_recipe_versions(
 @router.get("/options", response_model=RecipeFormOptionsSchema)
 async def list_recipe_form_options(
     available_for_new_recipe: bool = False,
+    include_inactive_ingredients: bool = False,
     _current_user: User = Depends(get_current_user),
     use_case: ListRecipeFormOptionsUseCase = Depends(
         get_list_recipe_form_options_use_case
     ),
 ):
     return await use_case.execute(
-        available_for_new_recipe=available_for_new_recipe
+        available_for_new_recipe=available_for_new_recipe,
+        include_inactive_ingredients=include_inactive_ingredients,
     )
 
 

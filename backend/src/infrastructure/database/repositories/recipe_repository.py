@@ -235,8 +235,10 @@ class RecipeRepository:
         )
         return [(row.id, row.name, row.symbol) for row in result.all()]
 
-    async def list_ingredient_options(self) -> Sequence[tuple[int, str, str, int, str]]:
-        result = await self._session.execute(
+    async def list_ingredient_options(
+        self, *, include_inactive: bool = False
+    ) -> Sequence[tuple[int, str, str, int, str]]:
+        statement = (
             select(
                 ItemModel.id.label("item_id"),
                 ItemModel.name,
@@ -246,9 +248,12 @@ class RecipeRepository:
             )
             .join(SupplyModel, SupplyModel.item_id == ItemModel.id)
             .join(UomModel, UomModel.id == ItemModel.base_uom_id)
-            .where(ItemModel.status == "ACTIVE")
             .order_by(ItemModel.name.asc(), ItemModel.id.asc())
         )
+        if not include_inactive:
+            statement = statement.where(ItemModel.status == "ACTIVE")
+
+        result = await self._session.execute(statement)
         return [
             (row.item_id, row.name, row.category, row.uom_id, row.uom_symbol)
             for row in result.all()

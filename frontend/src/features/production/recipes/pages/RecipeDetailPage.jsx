@@ -174,7 +174,9 @@ function RecipeMeasurementsPlaceholder() {
 export default function RecipeDetailPage() {
   const navigate = useNavigate()
   const page = useRecipeDetailPage()
-  const options = useRecipeFormOptions()
+  const options = useRecipeFormOptions(true, {
+    includeInactiveIngredients: !page.editMode,
+  })
   const formHook = useRecipeForm({ recipe: page.recipe, onSubmit: page.saveRecipe })
 
   if (page.loading) {
