@@ -1,0 +1,75 @@
+export const DEFAULT_RECIPE_INGREDIENT = {
+  ingredient_item_id: 0,
+  quantity: "",
+  uom_id: 0,
+  uom_symbol: "",
+}
+
+export const DEFAULT_RECIPE_MEASUREMENT = {
+  name: "",
+  value: "",
+  unit: "",
+}
+
+export function toRecipeFormValues(recipe) {
+  return {
+    beer_id: recipe.beer_id,
+    reference_quantity: Number(recipe.reference_quantity),
+    expected_quantity: Number(recipe.expected_quantity),
+    volume_uom_id: recipe.volume_uom_id,
+    ingredients: (recipe.ingredients ?? []).map((line) => ({
+      ingredient_item_id: line.ingredient_item_id,
+      quantity: Number(line.quantity),
+      uom_id: line.uom_id,
+      uom_symbol: line.uom_symbol ?? "",
+    })),
+    measurements: (recipe.measurements ?? []).map((measurement) => ({
+      name: measurement.name,
+      value: Number(measurement.value),
+      unit: measurement.unit,
+    })),
+  }
+}
+
+export function createRecipeFormDefaults() {
+  return {
+    beer_id: 0,
+    reference_quantity: "",
+    expected_quantity: "",
+    volume_uom_id: 0,
+    ingredients: [{ ...DEFAULT_RECIPE_INGREDIENT }],
+    measurements: [],
+  }
+}
+
+export function buildRecipePayload(data) {
+  return {
+    beer_id: Number(data.beer_id),
+    reference_quantity: Number(data.reference_quantity),
+    expected_quantity: Number(data.expected_quantity),
+    volume_uom_id: Number(data.volume_uom_id),
+    ingredients: data.ingredients.map((line) => ({
+      ingredient_item_id: Number(line.ingredient_item_id),
+      quantity: Number(line.quantity),
+      uom_id: Number(line.uom_id),
+    })),
+    measurements: (data.measurements ?? []).map((measurement) => ({
+      name: measurement.name.trim(),
+      value: Number(measurement.value),
+      unit: measurement.unit.trim(),
+    })),
+  }
+}
+
+export function getRecipeStatusLabel(isActive) {
+  return isActive ? "Activa" : "Descontinuada"
+}
+
+export function formatRecipeDate(value) {
+  if (!value) return "—"
+  return new Date(value).toLocaleDateString("es-AR")
+}
+
+export function extractRecipeErrorMessage(error, fallback = "No se pudo guardar la receta") {
+  return error?.response?.data?.detail || error?.message || fallback
+}

@@ -79,6 +79,11 @@ export const queryKeys = {
 
   boms: createResourceKeys("boms"),
 
+  recipes: {
+    ...createResourceKeys("recipes"),
+    options: () => ["recipes", "options"],
+  },
+
   // Órdenes de producción ("cocinas").
   cookings: {
     ...createResourceKeys("cookings"),
