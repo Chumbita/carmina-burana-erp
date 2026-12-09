@@ -9,6 +9,8 @@ export const SUPPLY_CATEGORIES = [
   "Clarificante",
   "Gas",
   "Limpieza",
+  "Conservantes",
+  "Sabores",
   "Otro",
 ]
 

@@ -24,6 +24,7 @@ from src.infrastructure.database.models.supply_entry_line_model import SupplyEnt
 from src.infrastructure.database.models.inventory_lot_model import InventoryLotModel
 from src.infrastructure.database.models.inventory_balance_model import InventoryBalanceModel
 from src.infrastructure.database.models.inventory_transaction_model import InventoryTransactionModel
+from src.infrastructure.database.models.beer_model import BeerModel
 
 
 SEED_DATA = {
@@ -32,6 +33,7 @@ SEED_DATA = {
     ],
     "item_types": [
         {"code": "supply"},
+        {"code": "beer"},
     ],
     "uoms": [
         {"name": "Kilogramo", "symbol": "kg", "uom_type": "MASS", "is_base": True, "factor_to_base": None},
@@ -78,6 +80,58 @@ SEED_DATA = {
             "brand_name": "Carmina Burana",
             "uom_symbol": "un",
             "supply_category": "Gas",
+        },
+        {
+            "name": "Metabisulfito de sodio",
+            "item_type_code": "supply",
+            "brand_name": "Carmina Burana",
+            "uom_symbol": "kg",
+            "supply_category": "Conservantes",
+        },
+        {
+            "name": "Ácido ascórbico",
+            "item_type_code": "supply",
+            "brand_name": "Carmina Burana",
+            "uom_symbol": "kg",
+            "supply_category": "Conservantes",
+        },
+        {
+            "name": "Extracto de vainilla",
+            "item_type_code": "supply",
+            "brand_name": "Carmina Burana",
+            "uom_symbol": "L",
+            "supply_category": "Sabores",
+        },
+        {
+            "name": "Cáscara de naranja deshidratada",
+            "item_type_code": "supply",
+            "brand_name": "Carmina Burana",
+            "uom_symbol": "kg",
+            "supply_category": "Sabores",
+        },
+    ],
+    "beers": [
+        {
+            "name": "Golden Ale de prueba",
+            "item_type_code": "beer",
+            "brand_name": "Carmina Burana",
+            "uom_symbol": "L",
+            "style": "American Blonde Ale",
+            "abv": 5.0,
+            "ibu": 20,
+            "fermentation_days": 14,
+            "conditioning_days": 7,
+        },
+        {
+            "name": "Porter de prueba",
+            "item_type_code": "beer",
+            "brand_name": "Carmina Burana",
+            "uom_symbol": "L",
+            "style": "Porter",
+            "abv": 5.5,
+            "ibu": 28,
+            "fermentation_days": 14,
+            "conditioning_days": 14,
         },
     ],
 }
@@ -211,6 +265,66 @@ async def seed() -> None:
             await session.flush()
 
             print(f"  OK item+supply: {item_data['name']} (item_id={item.id})")
+
+        # ── Beers ───────────────────────────────────────────────
+        for beer_data in SEED_DATA["beers"]:
+            existing_item = await session.execute(
+                select(ItemModel).where(ItemModel.name == beer_data["name"])
+            )
+            item = existing_item.scalar_one_or_none()
+            if item is None:
+                item_type = item_types.get(beer_data["item_type_code"]) or (
+                    await session.execute(
+                        select(ItemTypeModel).where(ItemTypeModel.code == beer_data["item_type_code"])
+                    )
+                ).scalar_one()
+                brand = brands.get(beer_data["brand_name"]) or (
+                    await session.execute(
+                        select(BrandModel).where(BrandModel.name == beer_data["brand_name"])
+                    )
+                ).scalar_one()
+                uom = (
+                    await session.execute(
+                        select(UomModel).where(UomModel.symbol == beer_data["uom_symbol"])
+                    )
+                ).scalar_one()
+                item = ItemModel(
+                    name=beer_data["name"],
+                    item_type_id=item_type.id,
+                    brand_id=brand.id,
+                    base_uom_id=uom.id,
+                    is_stockable=True,
+                    is_batch_tracked=True,
+                    min_stock_level=Decimal("0"),
+                    is_manufacturable=True,
+                    is_purchasable=False,
+                    is_sellable=True,
+                    status="ACTIVE",
+                    created_at=now,
+                )
+                session.add(item)
+                await session.flush()
+
+            existing_beer = await session.execute(
+                select(BeerModel).where(BeerModel.item_id == item.id)
+            )
+            if existing_beer.scalar_one_or_none():
+                print(f"  SKIP beer: {beer_data['name']} (already exists)")
+                continue
+
+            session.add(
+                BeerModel(
+                    item_id=item.id,
+                    style=beer_data["style"],
+                    abv=beer_data["abv"],
+                    ibu=beer_data["ibu"],
+                    fermentation_days=beer_data["fermentation_days"],
+                    conditioning_days=beer_data["conditioning_days"],
+                    created_at=now,
+                )
+            )
+            await session.flush()
+            print(f"  OK beer: {beer_data['name']} (item_id={item.id})")
 
         # ── Supply Entries ───────────────────────────────────────
         entry = SupplyEntryOrderModel(
