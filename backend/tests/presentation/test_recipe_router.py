@@ -8,8 +8,6 @@ from src.application.dtos.recipe.recipe_responses_dtos import (
     RecipeIngredientResponse,
     RecipeMeasurementResponse,
     RecipeResponse,
-    ScaledRecipeIngredientResponse,
-    ScaledRecipeResponse,
 )
 from src.domain.entities.user import User
 from src.domain.exceptions.recipe_exceptions import (
@@ -22,10 +20,8 @@ from src.presentation.dependencies.use_cases.recipe import (
     get_create_recipe_use_case,
     get_delete_recipe_use_case,
     get_edit_recipe_use_case,
-    get_list_active_recipes_use_case,
     get_list_recipe_versions_use_case,
     get_recipe_by_id_use_case,
-    get_scale_recipe_use_case,
 )
 from src.presentation.exception_handlers.exception_handlers import register_exception_handlers
 
@@ -102,27 +98,6 @@ class DeleteStub:
             raise RecipeVersionReferencedException(recipe_id)
 
 
-class ScaleStub:
-    async def execute(self, recipe_id, target_quantity, target_uom_id):
-        return ScaledRecipeResponse(
-            recipe_id=recipe_id,
-            version=2,
-            target_quantity=target_quantity,
-            target_uom_id=target_uom_id,
-            target_uom_symbol="ml",
-            expected_output_quantity=Decimal("180000"),
-            ingredients=[
-                ScaledRecipeIngredientResponse(
-                    ingredient_item_id=20,
-                    ingredient_item_name="Malt",
-                    quantity=Decimal("51"),
-                    uom_id=3,
-                    uom_symbol="kg",
-                )
-            ],
-        )
-
-
 def make_client():
     app = FastAPI()
     register_exception_handlers(app)
@@ -132,8 +107,6 @@ def make_client():
     app.dependency_overrides[get_create_recipe_use_case] = lambda: create
     app.dependency_overrides[get_delete_recipe_use_case] = lambda: DeleteStub()
     app.dependency_overrides[get_edit_recipe_use_case] = lambda: edit
-    app.dependency_overrides[get_scale_recipe_use_case] = lambda: ScaleStub()
-    app.dependency_overrides[get_list_active_recipes_use_case] = lambda: ListStub()
     app.dependency_overrides[get_list_recipe_versions_use_case] = lambda: ListStub()
     app.dependency_overrides[get_recipe_by_id_use_case] = lambda: GetStub()
     app.dependency_overrides[get_current_user] = lambda: User(id=1, username="admin")
@@ -168,15 +141,13 @@ def test_create_recipe_endpoint_returns_complete_version():
     assert create.command.beer_id == 10
 
 
-def test_list_active_and_version_history_endpoints():
+def test_legacy_recipe_list_is_removed_and_version_history_remains():
     client, _ = make_client()
 
-    active = client.get("/recipes")
+    legacy_list = client.get("/recipes")
     history = client.get("/recipes/beers/10/versions")
 
-    assert active.status_code == 200
-    assert isinstance(active.json(), list)
-    assert [row["version"] for row in active.json()] == [2, 1]
+    assert legacy_list.status_code == 405
     assert history.status_code == 200
     assert [row["version"] for row in history.json()] == [2, 1]
 
@@ -207,22 +178,24 @@ def test_delete_recipe_endpoint_is_soft_delete_route_and_reference_conflict_is_4
     assert referenced.status_code == 409
 
 
-def test_edit_recipe_endpoint_creates_successor_and_scale_returns_coherent_uoms():
+def test_edit_recipe_endpoint_creates_successor():
     client, _ = make_client()
 
     edited = client.put("/recipes/1", json=payload())
-    scaled = client.post(
+
+    assert edited.status_code == 200
+    assert edited.json()["version"] == 2
+
+
+def test_legacy_scale_endpoint_is_removed():
+    client, _ = make_client()
+
+    response = client.post(
         "/recipes/2/scale",
         json={"target_quantity": "200000", "target_uom_id": 4},
     )
 
-    assert edited.status_code == 200
-    assert edited.json()["version"] == 2
-    assert scaled.status_code == 200
-    assert scaled.json()["target_uom_symbol"] == "ml"
-    assert scaled.json()["expected_output_quantity"] == "180000"
-    assert scaled.json()["ingredients"][0]["quantity"] == "51"
-    assert scaled.json()["ingredients"][0]["uom_symbol"] == "kg"
+    assert response.status_code == 404
 
 
 def test_create_recipe_endpoint_rejects_non_positive_reference_quantity():

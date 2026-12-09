@@ -72,13 +72,11 @@ Esto te va a generar automáticamente un archivo en `alembic/versions`.
 Las recetas son snapshots versionados independientes de BOM. Cada versión se almacena como un registro distinto asociado a `beer.item_id`; editar crea una sucesora y no modifica versiones anteriores.
 
 - `POST /recipes`: crea una primera receta o una sucesora. El cuerpo incluye `beer_id`, `reference_quantity`, `expected_quantity`, `volume_uom_id`, `ingredients` y, opcionalmente, `measurements`.
-- `GET /recipes`: conserva la lista simple de versiones activas.
-- `GET /recipes/paginated?page=1&page_size=20&q=<nombre>&status=active|inactive|all`: listado resumido, filtrado y paginado en base de datos; `status` predetermina `active`, `page_size` se limita a 20, e `inactive`/`all` incluyen versiones descontinuadas.
-- `GET /recipes/options`: opciones de cervezas válidas, UOM de volumen e insumos con categoría y unidad para filtrar los grupos de ingredientes del formulario de receta.
-- `GET /recipes/beers/{beer_id}/versions`: consulta el historial de versiones de una cerveza.
-- `GET /recipes/{recipe_id}`: obtiene el snapshot completo de una versión.
+- `GET /recipes/paginated?page=1&page_size=20&q=<nombre>&status=active|inactive|all`: listado resumido, filtrado y paginado en base de datos; `status` predetermina `active`, `page_size` se limita a 20, e `inactive`/`all` incluyen versiones descontinuadas. Requiere `Authorization: Bearer <token>`.
+- `GET /recipes/options`: opciones de cervezas, UOM de volumen e insumos con categoría y unidad para filtrar los grupos de ingredientes del formulario de receta. Con `available_for_new_recipe=true`, excluye cervezas que ya tienen una receta activa; requiere bearer token.
+- `GET /recipes/beers/{beer_id}/versions`: consulta el historial de versiones de una cerveza; requiere bearer token.
+- `GET /recipes/{recipe_id}`: obtiene el snapshot completo de una versión; requiere bearer token.
 - `PUT /recipes/{recipe_id}`: crea una versión sucesora; el ID indicado debe corresponder a la versión activa.
-- `POST /recipes/{recipe_id}/scale`: recibe `target_quantity` y `target_uom_id` de volumen y devuelve ingredientes escalados en sus propias unidades.
 - `DELETE /recipes/{recipe_id}`: realiza borrado lógico únicamente si la versión no está referenciada por órdenes de producción; en caso contrario responde `409 Conflict`.
 
 Las cantidades de referencia y rendimiento esperado se expresan en la UOM de volumen indicada por `volume_uom_id`. El ítem de cerveza debe tener también una UOM base de tipo volumen para poder planificar lotes mediante receta. Cada línea de ingrediente incluye su propia `uom_id`. Las órdenes se planifican mediante `POST /production-orders/plan` con exactamente uno de `bom_id` o `recipe_version_id`; el ID de receta almacenado fija la versión utilizada aunque luego se publique una sucesora.

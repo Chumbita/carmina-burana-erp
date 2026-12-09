@@ -100,6 +100,23 @@ async def test_beer_options_are_selected_from_beer_records_and_active_items():
 
 
 @pytest.mark.asyncio
+async def test_new_recipe_beer_options_exclude_beers_with_an_active_recipe():
+    session = CapturingSession()
+
+    options = await RecipeRepository(session).list_beer_options(
+        available_for_new_recipe=True
+    )
+
+    sql = str(session.data_statement.compile(dialect=postgresql.dialect())).lower()
+    assert options == []
+    assert "from beer" in sql
+    assert "not (exists" in sql
+    assert "recipe.beer_id = beer.item_id" in sql
+    assert "recipe.is_active is true" in sql
+    assert "recipe.deleted_at is null" in sql
+
+
+@pytest.mark.asyncio
 async def test_volume_uom_options_filter_to_volume_type():
     session = CapturingSession()
 

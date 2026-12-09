@@ -11,8 +11,12 @@ class ListRecipeFormOptionsUseCase:
     def __init__(self, recipe_repository: IRecipeRepository) -> None:
         self._recipe_repository = recipe_repository
 
-    async def execute(self) -> RecipeFormOptionsResponse:
-        beer_rows = await self._recipe_repository.list_beer_options()
+    async def execute(
+        self, *, available_for_new_recipe: bool = False
+    ) -> RecipeFormOptionsResponse:
+        beer_rows = await self._recipe_repository.list_beer_options(
+            available_for_new_recipe=available_for_new_recipe
+        )
         uom_rows = await self._recipe_repository.list_volume_uom_options()
         ingredient_rows = await self._recipe_repository.list_ingredient_options()
         return RecipeFormOptionsResponse(

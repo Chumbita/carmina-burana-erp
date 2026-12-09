@@ -59,9 +59,6 @@ class FakeRecipeRepository:
             reverse=True,
         )
 
-    async def list_active(self):
-        return [row for row in self.rows if row.is_active and row.deleted_at is None]
-
 
 class FakeBeerRepository:
     def __init__(self, beer_ids=(10,)):

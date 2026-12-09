@@ -1,5 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
+from types import SimpleNamespace
+
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -9,8 +11,14 @@ from src.application.dtos.recipe.recipe_responses_dtos import (
     RecipeIngredientOptionResponse,
     RecipeUomOptionResponse,
 )
+from src.domain.entities.user import User
+from src.infrastructure.database.deps import get_db
+from src.infrastructure.security.jwt_handler import JWTHandler
 from src.presentation.api.routes.recipe_router import router
+from src.presentation.dependencies.auth import get_current_user
 from src.presentation.dependencies.use_cases.recipe import (
+    get_list_recipe_versions_use_case,
+    get_recipe_by_id_use_case,
     get_list_recipe_form_options_use_case,
     get_list_recipes_paginated_use_case,
 )
@@ -34,7 +42,11 @@ def recipe_summary(*, is_active=True):
 
 
 class RecipeFormOptionsStub:
-    async def execute(self):
+    def __init__(self):
+        self.available_for_new_recipe = False
+
+    async def execute(self, *, available_for_new_recipe=False):
+        self.available_for_new_recipe = available_for_new_recipe
         return RecipeFormOptionsResponse(
             beers=[RecipeBeerOptionResponse(id=10, name="IPA")],
             volume_uoms=[RecipeUomOptionResponse(id=2, name="Liter", symbol="L")],
@@ -68,10 +80,96 @@ def make_client():
     app.include_router(router)
     use_case = PaginatedListStub()
     app.dependency_overrides[get_list_recipes_paginated_use_case] = lambda: use_case
+    recipe_options = RecipeFormOptionsStub()
+    app.state.recipe_options = recipe_options
+    app.dependency_overrides[get_list_recipe_form_options_use_case] = (
+        lambda: recipe_options
+    )
+    app.dependency_overrides[get_current_user] = lambda: User(id=1, username="admin")
+    return TestClient(app), use_case
+
+
+class AuthResult:
+    def scalar_one_or_none(self):
+        return SimpleNamespace(
+            id=1,
+            username="admin",
+            full_name="Admin",
+            password="hashed",
+            role="admin",
+            is_active=True,
+            created_at=NOW,
+        )
+
+
+class AuthSession:
+    async def execute(self, _statement):
+        return AuthResult()
+
+
+class EmptyListStub:
+    async def execute(self, *_args, **_kwargs):
+        return []
+
+
+class RecipeDetailStub:
+    async def execute(self, recipe_id):
+        return {
+            "id": recipe_id,
+            "beer_id": 10,
+            "beer_name": "IPA",
+            "version": 1,
+            "is_active": True,
+            "reference_quantity": Decimal("100"),
+            "expected_quantity": Decimal("90"),
+            "volume_uom_id": 2,
+            "volume_uom_symbol": "L",
+            "valid_from": NOW,
+            "valid_to": None,
+            "created_at": NOW,
+            "ingredients": [],
+            "measurements": [],
+        }
+
+
+def make_bearer_client():
+    app = FastAPI()
+    app.include_router(router)
+    app.dependency_overrides[get_db] = lambda: AuthSession()
+    app.dependency_overrides[get_list_recipes_paginated_use_case] = (
+        lambda: PaginatedListStub()
+    )
     app.dependency_overrides[get_list_recipe_form_options_use_case] = (
         lambda: RecipeFormOptionsStub()
     )
-    return TestClient(app), use_case
+    app.dependency_overrides[get_list_recipe_versions_use_case] = (
+        lambda: EmptyListStub()
+    )
+    app.dependency_overrides[get_recipe_by_id_use_case] = (
+        lambda: RecipeDetailStub()
+    )
+    return TestClient(app)
+
+
+def test_all_recipe_get_routes_require_and_accept_a_bearer_token():
+    client = make_bearer_client()
+    token = JWTHandler().create_access_token(user_id=1, username="admin")
+    get_paths = [
+        "/recipes/paginated",
+        "/recipes/options",
+        "/recipes/beers/10/versions",
+        "/recipes/1",
+    ]
+
+    for path in get_paths:
+        unauthenticated = client.get(path)
+        assert unauthenticated.status_code == 401, path
+        assert unauthenticated.headers["www-authenticate"] == "Bearer"
+
+        authenticated = client.get(
+            path, headers={"Authorization": f"Bearer {token}"}
+        )
+        assert authenticated.status_code == 200, f"{path}: {authenticated.text}"
 
 
 def test_recipe_form_options_returns_only_selectable_beers_and_volume_uoms():
@@ -80,6 +178,7 @@ def test_recipe_form_options_returns_only_selectable_beers_and_volume_uoms():
     response = client.get("/recipes/options")
 
     assert response.status_code == 200
+    assert client.app.state.recipe_options.available_for_new_recipe is False
     assert response.json() == {
         "beers": [{"id": 10, "name": "IPA"}],
         "volume_uoms": [{"id": 2, "name": "Liter", "symbol": "L"}],
@@ -93,6 +192,15 @@ def test_recipe_form_options_returns_only_selectable_beers_and_volume_uoms():
             }
         ],
     }
+
+
+def test_recipe_options_can_filter_beers_for_new_recipes():
+    client, _ = make_client()
+
+    response = client.get("/recipes/options?available_for_new_recipe=true")
+
+    assert response.status_code == 200
+    assert client.app.state.recipe_options.available_for_new_recipe is True
 
 
 def test_paginated_recipe_list_defaults_to_active_and_returns_summary_pagination():

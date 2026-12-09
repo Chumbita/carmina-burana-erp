@@ -9,11 +9,7 @@ from src.application.dtos.recipe.recipe_commands_dtos import (
 )
 from src.application.use_cases.recipe.create_recipe_use_case import CreateRecipeUseCase
 from src.application.use_cases.recipe.edit_recipe_use_case import EditRecipeUseCase
-from src.application.use_cases.recipe.scale_recipe_use_case import ScaleRecipeUseCase
-from src.domain.exceptions.recipe_exceptions import (
-    RecipeUomMismatchException,
-    RecipeVersionNotActiveException,
-)
+from src.domain.exceptions.recipe_exceptions import RecipeVersionNotActiveException
 
 from fakes import (
     FakeBeerRepository,
@@ -90,32 +86,3 @@ async def test_edit_historical_recipe_is_rejected_without_new_version():
         await EditRecipeUseCase(repository, create).execute(first.id, command())
 
     assert len(repository.rows) == 2
-
-
-@pytest.mark.asyncio
-async def test_scale_converts_target_volume_uom_and_returns_ingredient_units_unchanged():
-    repository, items, uoms, create = make_use_cases()
-    recipe = await create.execute(command())
-    use_case = ScaleRecipeUseCase(repository, items, uoms)
-
-    result = await use_case.execute(recipe.id, Decimal("200000"), 4)
-
-    assert result.target_quantity == Decimal("200000")
-    assert result.target_uom_symbol == "ml"
-    assert result.expected_output_quantity == Decimal("180000")
-    assert result.ingredients[0].quantity == Decimal("51.0")
-    assert result.ingredients[0].uom_symbol == "kg"
-    assert result.ingredients[1].quantity == Decimal("1.6")
-    assert result.ingredients[1].uom_symbol == "kg"
-
-
-@pytest.mark.asyncio
-async def test_scale_rejects_mass_uom_and_unknown_recipe():
-    repository, items, uoms, create = make_use_cases()
-    recipe = await create.execute(command())
-    use_case = ScaleRecipeUseCase(repository, items, uoms)
-
-    with pytest.raises(RecipeUomMismatchException):
-        await use_case.execute(recipe.id, Decimal("200"), 3)
-    with pytest.raises(ValueError, match="not found"):
-        await use_case.execute(999, Decimal("200"), 2)

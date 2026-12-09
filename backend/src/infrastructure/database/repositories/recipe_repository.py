@@ -205,22 +205,28 @@ class RecipeRepository:
         )
         return [self._to_entity(model) for model in result.scalars().all()]
 
-    async def list_active(self) -> Sequence[Recipe]:
-        result = await self._session.execute(
-            select(RecipeModel)
-            .where(RecipeModel.is_active.is_(True), RecipeModel.deleted_at.is_(None))
-            .options(*self._options())
-            .order_by(RecipeModel.created_at.desc())
-        )
-        return [self._to_entity(model) for model in result.scalars().all()]
-
-    async def list_beer_options(self) -> Sequence[tuple[int, str]]:
-        result = await self._session.execute(
+    async def list_beer_options(
+        self, *, available_for_new_recipe: bool = False
+    ) -> Sequence[tuple[int, str]]:
+        statement = (
             select(BeerModel.item_id, ItemModel.name)
             .join(ItemModel, ItemModel.id == BeerModel.item_id)
             .where(ItemModel.deleted_at.is_(None))
             .order_by(ItemModel.name.asc(), BeerModel.item_id.asc())
         )
+        if available_for_new_recipe:
+            active_recipe_exists = (
+                select(RecipeModel.id)
+                .where(
+                    RecipeModel.beer_id == BeerModel.item_id,
+                    RecipeModel.is_active.is_(True),
+                    RecipeModel.deleted_at.is_(None),
+                )
+                .exists()
+            )
+            statement = statement.where(~active_recipe_exists)
+
+        result = await self._session.execute(statement)
         return [(row.item_id, row.name) for row in result.all()]
 
     async def list_volume_uom_options(self) -> Sequence[tuple[int, str, str]]:

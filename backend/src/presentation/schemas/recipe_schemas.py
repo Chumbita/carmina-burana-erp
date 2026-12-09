@@ -46,29 +46,6 @@ class RecipeMeasurementResponseSchema(BaseModel):
     unit: str
 
 
-class ScaleRecipeRequestSchema(BaseModel):
-    target_quantity: Decimal = Field(..., gt=0)
-    target_uom_id: int
-
-
-class ScaledRecipeIngredientResponseSchema(BaseModel):
-    ingredient_item_id: int
-    ingredient_item_name: str
-    quantity: Decimal
-    uom_id: int
-    uom_symbol: str
-
-
-class ScaledRecipeResponseSchema(BaseModel):
-    recipe_id: int
-    version: int
-    target_quantity: Decimal
-    target_uom_id: int
-    target_uom_symbol: str
-    expected_output_quantity: Decimal
-    ingredients: list[ScaledRecipeIngredientResponseSchema]
-
-
 class RecipeResponseSchema(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
