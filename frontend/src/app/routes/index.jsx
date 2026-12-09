@@ -84,6 +84,9 @@ const BomDetailPage = lazy(() =>
 const RecipesPage = lazy(() =>
   import('@/features/production/recipes/pages/RecipesPage')
 )
+const RecipeCreatePage = lazy(() =>
+  import('@/features/production/recipes/pages/RecipeCreatePage')
+)
 const RecipeDetailPage = lazy(() =>
   import('@/features/production/recipes/pages/RecipeDetailPage')
 )
@@ -135,6 +138,10 @@ export const router = createBrowserRouter([
       {
         path: "/produccion/recetas",
         element: <RecipesPage />,
+      },
+      {
+        path: "/produccion/recetas/nueva",
+        element: <RecipeCreatePage />,
       },
       {
         path: "/produccion/recetas/:recipeId",

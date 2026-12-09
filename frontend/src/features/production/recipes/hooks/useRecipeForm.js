@@ -26,8 +26,10 @@ export function useRecipeForm({ recipe, onSubmit }) {
   const ingredients = useFieldArray({ control: form.control, name: "ingredients" })
   const measurements = useFieldArray({ control: form.control, name: "measurements" })
 
-  function addIngredient() {
-    ingredients.append({ ...DEFAULT_RECIPE_INGREDIENT })
+  function addIngredient(categoryGroup) {
+    const ingredient = { ...DEFAULT_RECIPE_INGREDIENT }
+    if (categoryGroup) ingredient.category_group = categoryGroup
+    ingredients.append(ingredient)
   }
 
   function removeIngredient(index) {

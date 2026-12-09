@@ -4,12 +4,17 @@ import { Badge } from "@/components/ui/Badge"
 import { DataTable } from "@/components/shared/DataTable"
 import { formatDecimal } from "@/lib/utils/formatters"
 
-import { formatRecipeDate, getRecipeStatusLabel } from "../dto/recipe.dto"
+import { formatRecipeListDate, getRecipeStatusLabel } from "../dto/recipe.dto"
 
-export function RecipesTable({ recipes, hasRecords }) {
+export function RecipesTable({ recipes, hasRecords, page = 1, pageSize = 20 }) {
   const navigate = useNavigate()
 
   const columns = [
+    {
+      header: "Nro.",
+      accessor: "id",
+      render: (_value, _recipe, index) => (page - 1) * pageSize + index + 1,
+    },
     {
       header: "Cerveza",
       accessor: "beer_name",
@@ -20,25 +25,30 @@ export function RecipesTable({ recipes, hasRecords }) {
       header: "Estado",
       accessor: "is_active",
       render: (isActive) => (
-        <Badge variant={isActive ? "default" : "secondary"}>
+        <Badge
+          variant="outline"
+          className={isActive
+            ? "border-emerald-600 bg-emerald-600 text-white"
+            : "border-slate-300 bg-slate-100 text-slate-700"}
+        >
           {getRecipeStatusLabel(isActive)}
         </Badge>
       ),
     },
     {
-      header: "Rendimiento de referencia",
+      header: "Rendimiento teórico",
       accessor: "reference_quantity",
-      render: (_value, recipe) => `${formatDecimal(recipe.reference_quantity)} ${recipe.volume_uom_symbol}`,
+      render: (_value, recipe) => `${formatDecimal(recipe.reference_quantity)} L`,
     },
     {
-      header: "Rendimiento esperado",
+      header: "Rendimiento neto",
       accessor: "expected_quantity",
-      render: (_value, recipe) => `${formatDecimal(recipe.expected_quantity)} ${recipe.volume_uom_symbol}`,
+      render: (_value, recipe) => `${formatDecimal(recipe.expected_quantity)} L`,
     },
     {
       header: "Vigente desde",
       accessor: "valid_from",
-      render: formatRecipeDate,
+      render: formatRecipeListDate,
     },
   ]
 

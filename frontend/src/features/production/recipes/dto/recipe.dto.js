@@ -11,6 +11,22 @@ export const DEFAULT_RECIPE_MEASUREMENT = {
   unit: "",
 }
 
+export const RECIPE_INGREDIENT_GROUPS = [
+  { id: "maltas", label: "Maltas", categories: ["Malta", "Maltas"] },
+  { id: "lupulos", label: "Lúpulos", categories: ["Lúpulo", "Lúpulos"] },
+  { id: "levaduras", label: "Levaduras", categories: ["Levadura", "Levaduras"] },
+  { id: "conservantes", label: "Conservantes", categories: ["Conservantes"] },
+  { id: "sabores", label: "Sabores", categories: ["Sabores"] },
+  { id: "otros", label: "Otros", categories: [] },
+]
+
+export function getRecipeIngredientGroup(category) {
+  return (
+    RECIPE_INGREDIENT_GROUPS.find((group) => group.categories.includes(category))?.id ??
+    "otros"
+  )
+}
+
 export function toRecipeFormValues(recipe) {
   return {
     beer_id: recipe.beer_id,
@@ -37,7 +53,7 @@ export function createRecipeFormDefaults() {
     reference_quantity: "",
     expected_quantity: "",
     volume_uom_id: 0,
-    ingredients: [{ ...DEFAULT_RECIPE_INGREDIENT }],
+    ingredients: [],
     measurements: [],
   }
 }
@@ -68,6 +84,18 @@ export function getRecipeStatusLabel(isActive) {
 export function formatRecipeDate(value) {
   if (!value) return "—"
   return new Date(value).toLocaleDateString("es-AR")
+}
+
+export function formatRecipeListDate(value) {
+  if (!value) return "—"
+  return new Intl.DateTimeFormat("es-AR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date(value))
 }
 
 export function extractRecipeErrorMessage(error, fallback = "No se pudo guardar la receta") {

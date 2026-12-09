@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/Button"
 import { FilterBar } from "@/components/shared/FilterBar"
 import { TablePagination } from "@/components/shared/TablePagination"
 
-import { RecipeFormDialog } from "../components/RecipeFormDialog"
 import { RecipesTable } from "../components/RecipesTable"
 import { useRecipesPage } from "../hooks/useRecipesPage"
 
@@ -20,7 +19,7 @@ export default function RecipesPage() {
             Consulta y administra las recetas de cerveza.
           </p>
         </div>
-        <Button onClick={() => page.setCreateOpen(true)}>
+        <Button onClick={page.openCreate}>
           <Plus data-icon="inline-start" /> Nueva receta
         </Button>
       </header>
@@ -53,7 +52,12 @@ export default function RecipesPage() {
       )}
 
       <div className={page.loading ? "pointer-events-none opacity-60 transition-opacity" : ""}>
-        <RecipesTable recipes={page.data} hasRecords={page.hasRecords} />
+        <RecipesTable
+          recipes={page.data}
+          hasRecords={page.hasRecords}
+          page={page.page}
+          pageSize={page.pageSize}
+        />
       </div>
 
       {page.totalItems > 0 && (
@@ -66,12 +70,6 @@ export default function RecipesPage() {
         />
       )}
 
-      <RecipeFormDialog
-        open={page.createOpen}
-        onClose={() => page.setCreateOpen(false)}
-        onSubmit={page.createRecipe}
-        saving={page.saving}
-      />
     </div>
   )
 }

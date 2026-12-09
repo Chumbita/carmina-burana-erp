@@ -14,6 +14,7 @@ export const recipeSchema = z.object({
       quantity: positiveQuantity,
       uom_id: positiveId,
       uom_symbol: z.string().optional(),
+      category_group: z.string().optional(),
     })
   ).min(1, "Agrega al menos un ingrediente"),
   measurements: z.array(
