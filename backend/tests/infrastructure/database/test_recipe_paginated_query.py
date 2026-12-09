@@ -130,7 +130,7 @@ async def test_volume_uom_options_filter_to_volume_type():
 
 
 @pytest.mark.asyncio
-async def test_ingredient_options_include_supply_category_and_unit_metadata():
+async def test_ingredient_options_include_only_production_supplies():
     session = CapturingSession()
 
     options = await RecipeRepository(session).list_ingredient_options()
@@ -138,9 +138,9 @@ async def test_ingredient_options_include_supply_category_and_unit_metadata():
     sql = str(session.data_statement.compile(dialect=postgresql.dialect())).lower()
     assert options == []
     assert "supply.supply_category" in sql
-    assert "packaging_supply.packaging_type" in sql
-    assert "coalesce(" in sql
-    assert "join item_type" in sql
+    assert "join supply" in sql
+    assert "packaging_supply" not in sql
+    assert "coalesce(" not in sql
     assert "item.status =" in sql
 
 

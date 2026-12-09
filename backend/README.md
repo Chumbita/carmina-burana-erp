@@ -73,7 +73,7 @@ Las recetas son snapshots versionados independientes de BOM. Cada versión se al
 
 - `POST /recipes`: crea una primera receta o una sucesora. El cuerpo incluye `beer_id`, `reference_quantity`, `expected_quantity`, `volume_uom_id`, `ingredients` y, opcionalmente, `measurements`.
 - `GET /recipes/paginated?page=1&page_size=20&q=<nombre>&status=active|inactive|all`: listado resumido, filtrado y paginado en base de datos; `status` predetermina `active`, `page_size` se limita a 20, e `inactive`/`all` incluyen versiones descontinuadas. Requiere `Authorization: Bearer <token>`.
-- `GET /recipes/options`: opciones de cervezas, UOM de volumen e insumos con categoría y unidad para filtrar los grupos de ingredientes del formulario de receta. Con `available_for_new_recipe=true`, excluye cervezas que ya tienen una receta activa; requiere bearer token.
+- `GET /recipes/options`: opciones de cervezas, UOM de volumen e insumos de producción con categoría y unidad para filtrar los grupos de ingredientes del formulario; no incluye insumos de envasado. Con `available_for_new_recipe=true`, excluye cervezas que ya tienen una receta activa; requiere bearer token.
 - `GET /recipes/beers/{beer_id}/versions`: consulta el historial de versiones de una cerveza; requiere bearer token.
 - `GET /recipes/{recipe_id}`: obtiene el snapshot completo de una versión; requiere bearer token.
 - `PUT /recipes/{recipe_id}`: crea una versión sucesora; el ID indicado debe corresponder a la versión activa.

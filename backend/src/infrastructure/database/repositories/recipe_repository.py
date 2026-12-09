@@ -1,6 +1,6 @@
 from typing import Optional, Sequence
 
-from sqlalchemy import func, literal, select
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -13,8 +13,6 @@ from src.domain.exceptions.recipe_exceptions import (
 from src.domain.value_objects.uom_type import UomType
 from src.infrastructure.database.models.beer_model import BeerModel
 from src.infrastructure.database.models.item_model import ItemModel
-from src.infrastructure.database.models.item_type_model import ItemTypeModel
-from src.infrastructure.database.models.packaging_supply_model import PackagingSupplyModel
 from src.infrastructure.database.models.recipe_ingredient_model import RecipeIngredientModel
 from src.infrastructure.database.models.recipe_measurement_model import RecipeMeasurementModel
 from src.infrastructure.database.models.recipe_model import RecipeModel
@@ -238,22 +236,15 @@ class RecipeRepository:
         return [(row.id, row.name, row.symbol) for row in result.all()]
 
     async def list_ingredient_options(self) -> Sequence[tuple[int, str, str, int, str]]:
-        category = func.coalesce(
-            SupplyModel.supply_category,
-            PackagingSupplyModel.packaging_type,
-            literal("Otro"),
-        ).label("category")
         result = await self._session.execute(
             select(
                 ItemModel.id.label("item_id"),
                 ItemModel.name,
-                category,
+                SupplyModel.supply_category.label("category"),
                 ItemModel.base_uom_id.label("uom_id"),
                 UomModel.symbol.label("uom_symbol"),
             )
-            .join(ItemTypeModel, ItemModel.item_type_id == ItemTypeModel.id)
-            .outerjoin(SupplyModel, SupplyModel.item_id == ItemModel.id)
-            .outerjoin(PackagingSupplyModel, PackagingSupplyModel.item_id == ItemModel.id)
+            .join(SupplyModel, SupplyModel.item_id == ItemModel.id)
             .join(UomModel, UomModel.id == ItemModel.base_uom_id)
             .where(ItemModel.status == "ACTIVE")
             .order_by(ItemModel.name.asc(), ItemModel.id.asc())
