@@ -2,7 +2,7 @@ import { useMemo, useState } from "react"
 import { useFieldArray, useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 
-import { recipeSchema } from "../schemas/recipe.schema"
+import { recipeCreateSchema, recipeSchema } from "../schemas/recipe.schema"
 import {
   buildRecipePayload,
   createRecipeFormDefaults,
@@ -19,7 +19,7 @@ export function useRecipeForm({ recipe, onSubmit, allowEmptyIngredientRows = fal
     [recipe],
   )
   const form = useForm({
-    resolver: zodResolver(recipeSchema),
+    resolver: zodResolver(allowEmptyIngredientRows ? recipeCreateSchema : recipeSchema),
     values,
     mode: "onChange",
   })

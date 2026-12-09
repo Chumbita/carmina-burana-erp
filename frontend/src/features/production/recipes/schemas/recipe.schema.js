@@ -12,7 +12,29 @@ const optionalPositiveQuantity = z.preprocess(
   positiveQuantity.optional(),
 )
 
-const recipeIngredientSchema = z.object({
+const recipeFields = {
+  beer_id: positiveId,
+  reference_quantity: positiveQuantity,
+  expected_quantity: positiveQuantity,
+  volume_uom_id: positiveId,
+  measurements: z.array(
+    z.object({
+      name: z.string().trim().min(1, "Ingresa el nombre de la medición").max(80),
+      value: z.coerce.number(),
+      unit: z.string().trim().min(1, "Ingresa la unidad").max(30),
+    })
+  ),
+}
+
+const strictRecipeIngredientSchema = z.object({
+  ingredient_item_id: positiveId,
+  quantity: positiveQuantity,
+  uom_id: positiveId,
+  uom_symbol: z.string().optional(),
+  category_group: z.string().optional(),
+})
+
+const optionalRecipeIngredientSchema = z.object({
   ingredient_item_id: optionalPositiveId,
   quantity: optionalPositiveQuantity,
   uom_id: optionalPositiveId,
@@ -49,11 +71,13 @@ const recipeIngredientSchema = z.object({
 })
 
 export const recipeSchema = z.object({
-  beer_id: positiveId,
-  reference_quantity: positiveQuantity,
-  expected_quantity: positiveQuantity,
-  volume_uom_id: positiveId,
-  ingredients: z.array(recipeIngredientSchema).superRefine((ingredients, context) => {
+  ...recipeFields,
+  ingredients: z.array(strictRecipeIngredientSchema).min(1, "Agrega al menos un ingrediente"),
+})
+
+export const recipeCreateSchema = z.object({
+  ...recipeFields,
+  ingredients: z.array(optionalRecipeIngredientSchema).superRefine((ingredients, context) => {
     const hasCompleteIngredient = ingredients.some(
       (ingredient) =>
         ingredient.ingredient_item_id != null &&
@@ -67,11 +91,4 @@ export const recipeSchema = z.object({
       })
     }
   }),
-  measurements: z.array(
-    z.object({
-      name: z.string().trim().min(1, "Ingresa el nombre de la medición").max(80),
-      value: z.coerce.number(),
-      unit: z.string().trim().min(1, "Ingresa la unidad").max(30),
-    })
-  ),
 })
