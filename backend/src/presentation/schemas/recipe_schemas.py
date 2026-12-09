@@ -99,9 +99,18 @@ class RecipeUomOptionSchema(BaseModel):
     symbol: str
 
 
+class RecipeIngredientOptionSchema(BaseModel):
+    item_id: int
+    name: str
+    category: str
+    uom_id: int
+    uom_symbol: str
+
+
 class RecipeFormOptionsSchema(BaseModel):
     beers: list[RecipeBeerOptionSchema]
     volume_uoms: list[RecipeUomOptionSchema]
+    ingredients: list[RecipeIngredientOptionSchema]
 
 
 class RecipePaginationSchema(BaseModel):

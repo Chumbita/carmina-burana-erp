@@ -36,9 +36,19 @@ class RecipeUomOptionResponse:
 
 
 @dataclass
+class RecipeIngredientOptionResponse:
+    item_id: int
+    name: str
+    category: str
+    uom_id: int
+    uom_symbol: str
+
+
+@dataclass
 class RecipeFormOptionsResponse:
     beers: list[RecipeBeerOptionResponse] = field(default_factory=list)
     volume_uoms: list[RecipeUomOptionResponse] = field(default_factory=list)
+    ingredients: list[RecipeIngredientOptionResponse] = field(default_factory=list)
 
 
 @dataclass

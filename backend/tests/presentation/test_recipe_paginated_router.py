@@ -1,12 +1,12 @@
 from datetime import datetime
 from decimal import Decimal
-
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from src.application.dtos.recipe.recipe_responses_dtos import (
     RecipeBeerOptionResponse,
     RecipeFormOptionsResponse,
+    RecipeIngredientOptionResponse,
     RecipeUomOptionResponse,
 )
 from src.presentation.api.routes.recipe_router import router
@@ -38,6 +38,15 @@ class RecipeFormOptionsStub:
         return RecipeFormOptionsResponse(
             beers=[RecipeBeerOptionResponse(id=10, name="IPA")],
             volume_uoms=[RecipeUomOptionResponse(id=2, name="Liter", symbol="L")],
+            ingredients=[
+                RecipeIngredientOptionResponse(
+                    item_id=22,
+                    name="Malta Pilsen",
+                    category="Malta",
+                    uom_id=3,
+                    uom_symbol="kg",
+                )
+            ],
         )
 
 
@@ -74,6 +83,15 @@ def test_recipe_form_options_returns_only_selectable_beers_and_volume_uoms():
     assert response.json() == {
         "beers": [{"id": 10, "name": "IPA"}],
         "volume_uoms": [{"id": 2, "name": "Liter", "symbol": "L"}],
+        "ingredients": [
+            {
+                "item_id": 22,
+                "name": "Malta Pilsen",
+                "category": "Malta",
+                "uom_id": 3,
+                "uom_symbol": "kg",
+            }
+        ],
     }
 
 
