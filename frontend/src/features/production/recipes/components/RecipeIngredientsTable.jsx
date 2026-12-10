@@ -1,9 +1,9 @@
-import { Plus } from "lucide-react"
+import { Plus } from "lucide-react";
 
-import { Button } from "@/components/ui/Button"
-import { Card } from "@/components/ui/Card"
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 
-import { RecipeIngredientRow } from "./RecipeIngredientRow"
+import { RecipeIngredientRow } from "./RecipeIngredientRow";
 
 export function RecipeIngredientsTable({
   group,
@@ -15,17 +15,20 @@ export function RecipeIngredientsTable({
   onRemoveLine,
   setValue,
   optionsLoading,
+  canRemoveLine = true,
+  emptyMessage = "No hay insumos agregados en esta categoría. Haga clic en “Agregar” para comenzar.",
 }) {
   return (
     <Card className="py-0">
       <div className="p-6 flex flex-col gap-3">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+            <p className="text-sm uppercase font-bold tracking-wide">
               {group.label}
             </p>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Seleccione los insumos de esta categoría e indique la cantidad requerida.
+              Seleccione los insumos de esta categoría e indique la cantidad
+              requerida.
             </p>
           </div>
           <Button
@@ -71,6 +74,7 @@ export function RecipeIngredientsTable({
                   onRemove={onRemoveLine}
                   setValue={setValue}
                   groupId={group.id}
+                  canRemove={canRemoveLine}
                 />
               ))}
             </tbody>
@@ -79,10 +83,10 @@ export function RecipeIngredientsTable({
 
         {groupRows.length === 0 && (
           <p className="text-xs text-muted-foreground text-center py-4">
-            No hay insumos agregados en esta categoría. Haga clic en “Agregar” para comenzar.
+            {emptyMessage}
           </p>
         )}
       </div>
     </Card>
-  )
+  );
 }

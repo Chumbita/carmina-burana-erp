@@ -1,13 +1,13 @@
-import { useNavigate } from "react-router-dom"
+import { useNavigate } from "react-router-dom";
 
-import { Badge } from "@/components/ui/Badge"
-import { DataTable } from "@/components/shared/DataTable"
-import { formatDecimal } from "@/lib/utils/formatters"
+import { Badge } from "@/components/ui/Badge";
+import { DataTable } from "@/components/shared/DataTable";
+import { formatDecimal } from "@/lib/utils/formatters";
 
-import { formatRecipeListDate, getRecipeStatusLabel } from "../dto/recipe.dto"
+import { formatRecipeListDate, getRecipeStatusLabel } from "../dto/recipe.dto";
 
 export function RecipesTable({ recipes, hasRecords, page = 1, pageSize = 20 }) {
-  const navigate = useNavigate()
+  const navigate = useNavigate();
 
   const columns = [
     {
@@ -18,7 +18,9 @@ export function RecipesTable({ recipes, hasRecords, page = 1, pageSize = 20 }) {
     {
       header: "Cerveza",
       accessor: "beer_name",
-      render: (name) => <span className="font-medium text-primary">{name}</span>,
+      render: (name) => (
+        <span className="font-medium text-primary">{name}</span>
+      ),
     },
     { header: "Versión", accessor: "version" },
     {
@@ -27,9 +29,11 @@ export function RecipesTable({ recipes, hasRecords, page = 1, pageSize = 20 }) {
       render: (isActive) => (
         <Badge
           variant="outline"
-          className={isActive
-            ? "border-emerald-600 bg-emerald-600 text-white"
-            : "border-slate-300 bg-slate-100 text-slate-700"}
+          className={
+            isActive
+              ? "border-emerald-600 bg-emerald-600 text-white"
+              : "border-slate-300 bg-slate-100 text-slate-700"
+          }
         >
           {getRecipeStatusLabel(isActive)}
         </Badge>
@@ -38,22 +42,24 @@ export function RecipesTable({ recipes, hasRecords, page = 1, pageSize = 20 }) {
     {
       header: "Rendimiento teórico",
       accessor: "reference_quantity",
-      render: (_value, recipe) => `${formatDecimal(recipe.reference_quantity)} L`,
+      render: (_value, recipe) =>
+        `${formatDecimal(recipe.reference_quantity)} L`,
     },
     {
       header: "Rendimiento neto",
       accessor: "expected_quantity",
-      render: (_value, recipe) => `${formatDecimal(recipe.expected_quantity)} L`,
+      render: (_value, recipe) =>
+        `${formatDecimal(recipe.expected_quantity)} L`,
     },
     {
       header: "Vigente desde",
       accessor: "valid_from",
       render: formatRecipeListDate,
     },
-  ]
+  ];
 
   function openRecipe(recipe) {
-    navigate(`/produccion/recetas/${recipe.id}`)
+    navigate(`/produccion/recetas/${recipe.id}`);
   }
 
   return (
@@ -65,5 +71,5 @@ export function RecipesTable({ recipes, hasRecords, page = 1, pageSize = 20 }) {
       emptyMessage="Todavía no hay recetas registradas"
       noResultsMessage="No se encontraron recetas con esos filtros"
     />
-  )
+  );
 }

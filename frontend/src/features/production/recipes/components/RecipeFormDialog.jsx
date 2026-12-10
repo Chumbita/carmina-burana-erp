@@ -3,15 +3,15 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/Dialog"
+} from "@/components/ui/Dialog";
 
-import { useRecipeForm } from "../hooks/useRecipeForm"
-import { useRecipeFormOptions } from "../hooks/useRecipeFormOptions"
-import { RecipeForm } from "./RecipeForm"
+import { useRecipeForm } from "../hooks/useRecipeForm";
+import { useRecipeFormOptions } from "../hooks/useRecipeFormOptions";
+import { RecipeForm } from "./RecipeForm";
 
 export function RecipeFormDialog({ open, onClose, onSubmit, saving = false }) {
-  const options = useRecipeFormOptions(open)
-  const formHook = useRecipeForm({ onSubmit })
+  const options = useRecipeFormOptions(open);
+  const formHook = useRecipeForm({ onSubmit });
 
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
@@ -28,5 +28,5 @@ export function RecipeFormDialog({ open, onClose, onSubmit, saving = false }) {
         />
       </DialogContent>
     </Dialog>
-  )
+  );
 }

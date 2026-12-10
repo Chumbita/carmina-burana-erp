@@ -1,40 +1,65 @@
-import { Controller } from "react-hook-form"
+import { Controller } from "react-hook-form";
 
-import { Button } from "@/components/ui/Button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card"
-import { Field, FieldLabel } from "@/components/ui/Field"
+import { Save } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { Field, FieldLabel } from "@/components/ui/Field";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
-} from "@/components/ui/InputGroup"
+} from "@/components/ui/InputGroup";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/Select"
+} from "@/components/ui/Select";
+import { Spinner } from "@/components/ui/Spinner";
 
 import {
   getRecipeIngredientGroup,
   RECIPE_INGREDIENT_GROUPS,
-} from "../dto/recipe.dto"
-import { RecipeIngredientsTable } from "./RecipeIngredientsTable"
+} from "../dto/recipe.dto";
+import { RecipeIngredientsTable } from "./RecipeIngredientsTable";
 
 function FieldError({ children }) {
-  if (!children) return null
-  return <p className="text-xs text-destructive">{children}</p>
+  if (!children) return null;
+  return <p className="text-xs text-destructive">{children}</p>;
 }
 
 function normalizeDecimalInput(value) {
-  const normalized = value.replace(/,/g, ".").replace(/[^\d.]/g, "")
-  const decimalIndex = normalized.indexOf(".")
-  if (decimalIndex === -1) return normalized
+  const normalized = value.replace(/,/g, ".").replace(/[^\d.]/g, "");
+  const decimalIndex = normalized.indexOf(".");
+  if (decimalIndex === -1) return normalized;
 
-  const integer = normalized.slice(0, decimalIndex).replace(/\./g, "") || "0"
-  const fraction = normalized.slice(decimalIndex + 1).replace(/\./g, "")
-  return `${integer}.${fraction}`
+  const integer = normalized.slice(0, decimalIndex).replace(/\./g, "") || "0";
+  const fraction = normalized.slice(decimalIndex + 1).replace(/\./g, "");
+  return `${integer}.${fraction}`;
+}
+
+function normalizeIngredientValues(ingredients = []) {
+  return ingredients.map((ingredient) => {
+    const normalizeQuantity = (value) => {
+      if (value == null || value === "") return "";
+      const numericValue = Number(value);
+      return Number.isNaN(numericValue) ? String(value) : numericValue;
+    };
+
+    return {
+      ingredient_item_id: Number(ingredient.ingredient_item_id ?? 0),
+      quantity: normalizeQuantity(ingredient.quantity),
+      uom_id: Number(ingredient.uom_id ?? 0),
+    };
+  });
+}
+
+function areIngredientValuesEqual(current, initial) {
+  return (
+    JSON.stringify(normalizeIngredientValues(current)) ===
+    JSON.stringify(normalizeIngredientValues(initial))
+  );
 }
 
 function DecimalInputField({ control, name, id, label, unit, error }) {
@@ -44,7 +69,9 @@ function DecimalInputField({ control, name, id, label, unit, error }) {
       control={control}
       render={({ field, fieldState }) => (
         <Field data-invalid={fieldState.invalid}>
-          <FieldLabel htmlFor={id}>{label}</FieldLabel>
+          <FieldLabel htmlFor={id}>
+            {label} <span className="text-destructive">*</span>
+          </FieldLabel>
           <InputGroup>
             <InputGroupInput
               {...field}
@@ -63,7 +90,7 @@ function DecimalInputField({ control, name, id, label, unit, error }) {
         </Field>
       )}
     />
-  )
+  );
 }
 
 export function RecipeCreateForm({
@@ -72,6 +99,8 @@ export function RecipeCreateForm({
   onCancel,
   saving = false,
   submitLabel = "Crear receta",
+  isEditing = false,
+  initialIngredients,
 }) {
   const {
     control,
@@ -83,32 +112,44 @@ export function RecipeCreateForm({
     handleRemoveIngredient,
     handleSubmit,
     error,
-  } = formHook
+  } = formHook;
 
-  const ingredients = watch("ingredients") ?? []
+  const ingredients = watch("ingredients") ?? [];
+  const isFormDirty =
+    isDirty ||
+    (initialIngredients !== undefined &&
+      !areIngredientValuesEqual(ingredients, initialIngredients));
 
   const selectedIngredientIds = new Set(
     ingredients
       .map((ingredient) => Number(ingredient.ingredient_item_id))
       .filter((itemId) => itemId > 0),
-  )
+  );
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-5">
       {error && (
-        <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+        <div
+          role="alert"
+          className="rounded-md border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+        >
           {error}
         </div>
       )}
       {options.error && (
-        <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+        <div
+          role="alert"
+          className="rounded-md border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+        >
           No se pudieron cargar las opciones del formulario.
         </div>
       )}
 
       <Card>
         <CardHeader>
-          <CardTitle>Datos generales</CardTitle>
+          <CardTitle className="text-base uppercase font-bold">
+            Datos Generales
+          </CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-3">
           <Controller
@@ -116,13 +157,19 @@ export function RecipeCreateForm({
             control={control}
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="recipe-beer">Cerveza</FieldLabel>
+                <FieldLabel htmlFor="recipe-beer">
+                  Cerveza <span className="text-destructive">*</span>
+                </FieldLabel>
                 <Select
                   value={field.value ? String(field.value) : ""}
                   onValueChange={(value) => field.onChange(Number(value))}
-                  disabled={options.loading}
+                  disabled={options.loading || isEditing}
                 >
-                  <SelectTrigger id="recipe-beer" aria-invalid={fieldState.invalid} className="w-full">
+                  <SelectTrigger
+                    id="recipe-beer"
+                    aria-invalid={fieldState.invalid}
+                    className="w-full"
+                  >
                     <SelectValue placeholder="Seleccionar cerveza" />
                   </SelectTrigger>
                   <SelectContent>
@@ -159,7 +206,7 @@ export function RecipeCreateForm({
       {RECIPE_INGREDIENT_GROUPS.map((group) => {
         const groupItems = options.items.filter(
           (item) => getRecipeIngredientGroup(item.category) === group.id,
-        )
+        );
         const groupRows = ingredientFields
           .map((line, index) => ({
             line,
@@ -168,11 +215,13 @@ export function RecipeCreateForm({
               ingredients[index]?.category_group ??
               getRecipeIngredientGroup(
                 options.items.find(
-                  (item) => Number(item.item_id) === Number(ingredients[index]?.ingredient_item_id),
+                  (item) =>
+                    Number(item.item_id) ===
+                    Number(ingredients[index]?.ingredient_item_id),
                 )?.category,
               ),
           }))
-          .filter((row) => row.groupId === group.id)
+          .filter((row) => row.groupId === group.id);
 
         return (
           <RecipeIngredientsTable
@@ -186,20 +235,40 @@ export function RecipeCreateForm({
             onRemoveLine={handleRemoveIngredient}
             setValue={setValue}
             optionsLoading={options.loading}
+            canRemoveLine={!isEditing || ingredientFields.length > 1}
+            emptyMessage={
+              isEditing ? "Sin ingredientes en esta categoría." : undefined
+            }
           />
-        )
+        );
       })}
 
       <FieldError>{errors.ingredients?.message}</FieldError>
 
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={onCancel} disabled={saving}>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onCancel}
+          disabled={saving}
+        >
           Cancelar
         </Button>
-        <Button type="submit" disabled={!isDirty || !isValid || saving || options.loading}>
-          {saving ? "Guardando…" : submitLabel}
+        <Button
+          type="submit"
+          disabled={!isFormDirty || !isValid || saving || options.loading}
+        >
+          {saving ? (
+            <>
+              <Spinner data-icon="inline-start" /> Guardando…
+            </>
+          ) : (
+            <>
+              <Save /> {submitLabel}
+            </>
+          )}
         </Button>
       </div>
     </form>
-  )
+  );
 }

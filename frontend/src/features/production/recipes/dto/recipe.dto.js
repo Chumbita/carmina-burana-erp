@@ -3,28 +3,33 @@ export const DEFAULT_RECIPE_INGREDIENT = {
   quantity: "",
   uom_id: 0,
   uom_symbol: "",
-}
+};
 
 export const DEFAULT_RECIPE_MEASUREMENT = {
   name: "",
   value: "",
   unit: "",
-}
+};
 
 export const RECIPE_INGREDIENT_GROUPS = [
   { id: "maltas", label: "Maltas", categories: ["Malta", "Maltas"] },
   { id: "lupulos", label: "Lúpulos", categories: ["Lúpulo", "Lúpulos"] },
-  { id: "levaduras", label: "Levaduras", categories: ["Levadura", "Levaduras"] },
+  {
+    id: "levaduras",
+    label: "Levaduras",
+    categories: ["Levadura", "Levaduras"],
+  },
   { id: "conservantes", label: "Conservantes", categories: ["Conservantes"] },
   { id: "sabores", label: "Sabores", categories: ["Sabores"] },
   { id: "otros", label: "Otros", categories: [] },
-]
+];
 
 export function getRecipeIngredientGroup(category) {
   return (
-    RECIPE_INGREDIENT_GROUPS.find((group) => group.categories.includes(category))?.id ??
-    "otros"
-  )
+    RECIPE_INGREDIENT_GROUPS.find((group) =>
+      group.categories.includes(category),
+    )?.id ?? "otros"
+  );
 }
 
 export function toRecipeFormValues(recipe) {
@@ -44,7 +49,7 @@ export function toRecipeFormValues(recipe) {
       value: Number(measurement.value),
       unit: measurement.unit,
     })),
-  }
+  };
 }
 
 export function createRecipeFormDefaults() {
@@ -58,7 +63,7 @@ export function createRecipeFormDefaults() {
       category_group: group.id,
     })),
     measurements: [],
-  }
+  };
 }
 
 export function buildRecipePayload(data) {
@@ -68,8 +73,11 @@ export function buildRecipePayload(data) {
     expected_quantity: Number(data.expected_quantity),
     volume_uom_id: Number(data.volume_uom_id),
     ingredients: data.ingredients
-      .filter((line) =>
-        line.ingredient_item_id != null && line.quantity != null && line.uom_id != null,
+      .filter(
+        (line) =>
+          line.ingredient_item_id != null &&
+          line.quantity != null &&
+          line.uom_id != null,
       )
       .map((line) => ({
         ingredient_item_id: Number(line.ingredient_item_id),
@@ -81,20 +89,20 @@ export function buildRecipePayload(data) {
       value: Number(measurement.value),
       unit: measurement.unit.trim(),
     })),
-  }
+  };
 }
 
 export function getRecipeStatusLabel(isActive) {
-  return isActive ? "Activa" : "Descontinuada"
+  return isActive ? "Activa" : "Descontinuada";
 }
 
 export function formatRecipeDate(value) {
-  if (!value) return "—"
-  return new Date(value).toLocaleDateString("es-AR")
+  if (!value) return "—";
+  return new Date(value).toLocaleDateString("es-AR");
 }
 
 export function formatRecipeListDate(value) {
-  if (!value) return "—"
+  if (!value) return "—";
   return new Intl.DateTimeFormat("es-AR", {
     day: "2-digit",
     month: "2-digit",
@@ -102,9 +110,12 @@ export function formatRecipeListDate(value) {
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
-  }).format(new Date(value))
+  }).format(new Date(value));
 }
 
-export function extractRecipeErrorMessage(error, fallback = "No se pudo guardar la receta") {
-  return error?.response?.data?.detail || error?.message || fallback
+export function extractRecipeErrorMessage(
+  error,
+  fallback = "No se pudo guardar la receta",
+) {
+  return error?.response?.data?.detail || error?.message || fallback;
 }

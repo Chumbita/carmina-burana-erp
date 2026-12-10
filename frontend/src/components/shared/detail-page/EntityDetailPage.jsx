@@ -5,11 +5,11 @@ import { Button } from "@/components/ui/Button";
 import { EntityDetailProvider } from "./EntityDetailProvider";
 import { useEntityDetail } from "./entityDetailContext";
 
-function Header({ name }) {
+function Header({ name, onBack = () => window.history.back(), backLabel = "Volver" }) {
   return (
     <header className="lg:col-span-2 flex items-center justify-between gap-4">
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" className="cursor-pointer" onClick={() => window.history.back()}>
+        <Button variant="outline" size="icon" aria-label={backLabel} className="cursor-pointer" onClick={onBack}>
           <ArrowLeft className="h-5 w-5" />
         </Button>
         <h1 className="text-2xl font-semibold tracking-tight">{name}</h1>

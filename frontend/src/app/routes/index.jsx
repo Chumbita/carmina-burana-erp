@@ -140,7 +140,7 @@ export const router = createBrowserRouter([
         element: <RecipesPage />,
       },
       {
-        path: "/produccion/recetas/nueva",
+        path: "/produccion/recetas/nueva-receta",
         element: <RecipeCreatePage />,
       },
       {

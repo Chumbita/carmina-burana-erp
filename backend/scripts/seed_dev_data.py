@@ -202,7 +202,9 @@ async def seed() -> None:
             existing = await session.execute(
                 select(SupplierModel).where(SupplierModel.name == s["name"])
             )
-            if existing.scalar_one_or_none():
+            existing_model = existing.scalar_one_or_none()
+            if existing_model is not None:
+                suppliers[s["name"]] = existing_model
                 print(f"  SKIP supplier: {s['name']} (already exists)")
                 continue
             model = SupplierModel(name=s["name"], status=s["status"], created_at=now, updated_at=now)
