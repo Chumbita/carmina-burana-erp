@@ -12,8 +12,9 @@ from typing import Optional
 class CreateProductionOrderCommand:
     """Comando para crear una orden de producción."""
     item_id: int
-    bom_id: int
+    bom_id: Optional[int]
     planned_quantity: Decimal
+    recipe_version_id: Optional[int] = None
     schedule_date: Optional[date] = None
     description: Optional[str] = None
 
@@ -45,7 +46,7 @@ class ProductionOrderResponse:
     """DTO de respuesta para una orden de producción."""
     id: int
     item_id: int
-    bom_id: int
+    bom_id: Optional[int]
     planned_quantity: Decimal
     produced_quantity: Decimal
     status: str
@@ -53,3 +54,4 @@ class ProductionOrderResponse:
     description: Optional[str]
     created_at: datetime
     completed_at: Optional[datetime]
+    recipe_version_id: Optional[int] = None

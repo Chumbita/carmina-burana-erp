@@ -11,6 +11,10 @@ from src.domain.repositories.inventory_balance_repository import IInventoryBalan
 from src.domain.repositories.inventory_lot_repository import IInventoryLotRepository
 from src.domain.services.production_stock_service import ProductionStockService
 from src.domain.exceptions.production_exceptions import ProductionOrderNotFoundException
+from src.domain.repositories.recipe_repository import IRecipeRepository
+from src.domain.repositories.item_repository import IItemRepostory
+from src.domain.repositories.uom_repository import IUomRepository
+from src.application.use_cases.production_order.production_formula_resolver import ProductionFormulaResolver
 from src.domain.value_objects.production_order_status import ProductionOrderStatus
 
 
@@ -22,9 +26,15 @@ class GetProductionOrderByIdUseCase:
         bom_repository: IBomRepository,
         balance_repository: IInventoryBalanceRepository,
         lot_repository: IInventoryLotRepository,
+        recipe_repository: IRecipeRepository | None = None,
+        item_repository: IItemRepostory | None = None,
+        uom_repository: IUomRepository | None = None,
     ) -> None:
         self._production_order_repository = production_order_repository
         self._bom_repository = bom_repository
+        self._formula_resolver = ProductionFormulaResolver(
+            bom_repository, recipe_repository, item_repository, uom_repository
+        )
         self._stock_service = ProductionStockService(balance_repository, lot_repository)
 
     async def execute(self, order_id: int) -> ProductionOrderDetailResponse:
@@ -33,7 +43,11 @@ class GetProductionOrderByIdUseCase:
         if data is None:
             raise ProductionOrderNotFoundException(order_id)
 
-        bom = await self._bom_repository.get_detailed_bom_by_id(data["bom_id"])
+        bom = await self._formula_resolver.resolve_snapshot(
+            item_id=data["item_id"],
+            bom_id=data.get("bom_id"),
+            recipe_version_id=data.get("recipe_version_id"),
+        )
 
         # Para órdenes planificadas se incluyen los insumos que la
         # producción va a ocupar (cantidades escaladas a la cantidad

@@ -76,8 +76,28 @@ export function toPackagingSupplyFormValues(packagingSupply) {
   }
 }
 
+const SUPPLY_CATEGORY_LABELS = {
+  Malta: "Maltas",
+  "Lúpulos": "Lúpulos",
+  Levadura: "Levaduras",
+  Agua: "Aguas",
+  Adjunto: "Adjuntos",
+  Clarificante: "Clarificantes",
+  Gas: "Gases",
+  Limpieza: "Productos de limpieza",
+  Conservantes: "Conservantes",
+  Sabores: "Sabores",
+  Otro: "Otros",
+}
+
+export function getSupplyCategoryLabel(category) {
+  return SUPPLY_CATEGORY_LABELS[category] ?? category
+}
+
 export function resolveSupplyCategory(supply) {
-  return supply?.category ?? supply?.supply_category ?? supply?.packaging_type ?? '-'
+  const category = supply?.category ?? supply?.supply_category ?? supply?.packaging_type
+  if (supply?.item_type?.toUpperCase() === PACKAGING_ITEM_TYPE) return category ?? '-'
+  return getSupplyCategoryLabel(category) ?? '-'
 }
 
 export function getSupplyDetailRoute(supply) {

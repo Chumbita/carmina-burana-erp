@@ -16,6 +16,7 @@ import {
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/Field"
 
 import { SUPPLY_CATEGORIES } from "../schemas/supply.schema"
+import { getSupplyCategoryLabel } from "../dto/supply.dto"
 
 const REQUIRED_MARK = <span className="text-red-500 -ml-1">*</span>
 
@@ -182,7 +183,7 @@ export function SupplyFormFields({
                   <SelectLabel>Categorías</SelectLabel>
                   {SUPPLY_CATEGORIES.map((category) => (
                     <SelectItem key={category} value={category}>
-                      {category}
+                      {getSupplyCategoryLabel(category)}
                     </SelectItem>
                   ))}
                 </SelectGroup>

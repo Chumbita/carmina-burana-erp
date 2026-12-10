@@ -98,6 +98,17 @@ const BomDetailPage = lazy(() =>
   import('@/features/production/bom/pages/BomDetailPage')
 )
 
+// Recipe pages
+const RecipesPage = lazy(() =>
+  import('@/features/production/recipes/pages/RecipesPage')
+)
+const RecipeCreatePage = lazy(() =>
+  import('@/features/production/recipes/pages/RecipeCreatePage')
+)
+const RecipeDetailPage = lazy(() =>
+  import('@/features/production/recipes/pages/RecipeDetailPage')
+)
+
 // Auth pages
 const LoginPage = lazy(() =>
   import("@/features/auth").then((module) => ({ default: module.LoginPage })),
@@ -141,6 +152,18 @@ export const router = createBrowserRouter([
       {
         path: "/produccion/bom/:bomId",
         element: <BomDetailPage />,
+      },
+      {
+        path: "/produccion/recetas",
+        element: <RecipesPage />,
+      },
+      {
+        path: "/produccion/recetas/nueva-receta",
+        element: <RecipeCreatePage />,
+      },
+      {
+        path: "/produccion/recetas/:recipeId",
+        element: <RecipeDetailPage />,
       },
       {
         path: "/inventario/insumos",

@@ -81,7 +81,7 @@ class ProductionOrder:
     """
 
     item_id:          int
-    bom_id:           int
+    bom_id:           Optional[int]
     planned_quantity: Decimal
     created_at:       datetime
 
@@ -91,6 +91,7 @@ class ProductionOrder:
     schedule_date:     Optional[date]  = None
     completed_at:      Optional[datetime] = None
     description:       Optional[str]   = None
+    recipe_version_id: Optional[int] = None
 
     consumptions: list[ProductionConsumption] = field(default_factory=list)
     outputs:      list[ProductionOutput]      = field(default_factory=list)
@@ -104,8 +105,8 @@ class ProductionOrder:
         if self.item_id is None:
             raise ValueError("item_id is required")
 
-        if self.bom_id is None:
-            raise ValueError("bom_id is required")
+        if (self.bom_id is None) == (self.recipe_version_id is None):
+            raise ValueError("Exactly one of bom_id or recipe_version_id is required")
 
         if self.planned_quantity is None or self.planned_quantity <= Decimal("0"):
             raise ValueError("planned_quantity must be greater than 0")

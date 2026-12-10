@@ -5,6 +5,11 @@ from fastapi.encoders import jsonable_encoder
 
 from src.domain.entities.user import User
 from src.domain.entities.production_order import ProductionOrder
+from src.domain.exceptions.recipe_exceptions import (
+    RecipeNotFoundException,
+    RecipeVersionNotActiveException,
+    RecipeUomMismatchException,
+)
 from src.domain.exceptions.production_exceptions import (
     ProductionOrderNotFoundException,
     ProductionOrderCannotBeCancelledException,
@@ -63,6 +68,7 @@ def _build_response(order: ProductionOrder) -> ProductionOrderResponseSchema:
         id=order.id,
         item_id=order.item_id,
         bom_id=order.bom_id,
+        recipe_version_id=order.recipe_version_id,
         planned_quantity=order.planned_quantity,
         produced_quantity=order.produced_quantity,
         status=order.status.value,
@@ -224,14 +230,19 @@ async def plan_production_order(
         order = await use_case.execute(
             item_id=body.item_id,
             bom_id=body.bom_id,
+            recipe_version_id=body.recipe_version_id,
             planned_quantity=body.planned_quantity,
             schedule_date=body.schedule_date,
             description=body.description,
             user_id=current_user.id,
         )
         return _build_response(order)
-    except BomNotFoundException as exc:
+    except (BomNotFoundException, RecipeNotFoundException) as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except RecipeVersionNotActiveException as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    except RecipeUomMismatchException as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     except InsufficientStockForProductionException as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,

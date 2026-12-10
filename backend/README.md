@@ -66,3 +66,17 @@ Esto te va a generar automáticamente un archivo en `alembic/versions`.
 `alembic upgrade head`  
 
 4. Verificar que la o las tablas se hayan generado en la base de datos.
+
+## Recetas de cerveza (API backend)
+
+Las recetas son snapshots versionados independientes de BOM. Cada versión se almacena como un registro distinto asociado a `beer.item_id`; editar crea una sucesora y no modifica versiones anteriores.
+
+- `POST /recipes`: crea una primera receta o una sucesora. El cuerpo incluye `beer_id`, `reference_quantity`, `expected_quantity`, `volume_uom_id`, `ingredients` y, opcionalmente, `measurements`.
+- `GET /recipes/paginated?page=1&page_size=20&q=<nombre>&status=active|inactive|all`: listado resumido, filtrado y paginado en base de datos; `status` predetermina `active`, `page_size` se limita a 20, e `inactive`/`all` incluyen versiones descontinuadas. Requiere `Authorization: Bearer <token>`.
+- `GET /recipes/options`: opciones de cervezas, UOM de volumen e insumos de producción con categoría y unidad para filtrar los grupos de ingredientes del formulario; no incluye insumos de envasado. Con `available_for_new_recipe=true`, excluye cervezas que ya tienen una receta activa; con `include_inactive_ingredients=true`, también devuelve categorías de insumos inactivos para mostrar recetas históricas. Requiere bearer token.
+- `GET /recipes/beers/{beer_id}/versions`: consulta el historial de versiones de una cerveza; requiere bearer token.
+- `GET /recipes/{recipe_id}`: obtiene el snapshot completo de una versión; requiere bearer token.
+- `PUT /recipes/{recipe_id}`: crea una versión sucesora; el ID indicado debe corresponder a la versión activa.
+- `DELETE /recipes/{recipe_id}`: realiza borrado lógico únicamente si la versión no está referenciada por órdenes de producción; en caso contrario responde `409 Conflict`.
+
+Las cantidades de referencia y rendimiento esperado se expresan en la UOM de volumen indicada por `volume_uom_id`. El ítem de cerveza debe tener también una UOM base de tipo volumen para poder planificar lotes mediante receta. Cada línea de ingrediente incluye su propia `uom_id`. Las órdenes se planifican mediante `POST /production-orders/plan` con exactamente uno de `bom_id` o `recipe_version_id`; el ID de receta almacenado fija la versión utilizada aunque luego se publique una sucesora.

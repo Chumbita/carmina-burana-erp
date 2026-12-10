@@ -10,6 +10,14 @@ from src.domain.exceptions.item_exceptions import (
 from src.domain.exceptions.supply_exceptions import SupplyNotFoundException
 
 from src.domain.exceptions.bom_exceptions import BomNotFoundException, BomCreationException
+from src.domain.exceptions.recipe_exceptions import (
+    BeerNotFoundException,
+    RecipeNotFoundException,
+    RecipeUomMismatchException,
+    RecipeVersionConflictException,
+    RecipeVersionNotActiveException,
+    RecipeVersionReferencedException,
+)
 
 from src.domain.exceptions.inventory_exceptions import DuplicateLotCodeError
 
@@ -151,6 +159,24 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(BomCreationException)
     async def bom_creation_handler(request: Request, exc: BomCreationException):
         return JSONResponse(status_code=422, content={"detail": str(exc)})
+
+    # ======================
+    # RECIPE EXCEPTIONS
+    # ======================
+    @app.exception_handler(RecipeNotFoundException)
+    @app.exception_handler(BeerNotFoundException)
+    async def recipe_not_found_handler(request: Request, exc: Exception):
+        return JSONResponse(status_code=404, content={"detail": str(exc)})
+
+    @app.exception_handler(RecipeUomMismatchException)
+    async def recipe_uom_mismatch_handler(request: Request, exc: RecipeUomMismatchException):
+        return JSONResponse(status_code=422, content={"detail": str(exc)})
+
+    @app.exception_handler(RecipeVersionConflictException)
+    @app.exception_handler(RecipeVersionNotActiveException)
+    @app.exception_handler(RecipeVersionReferencedException)
+    async def recipe_version_conflict_handler(request: Request, exc: Exception):
+        return JSONResponse(status_code=409, content={"detail": str(exc)})
 
     # ======================
     # PRODUCTION EXCEPTIONS

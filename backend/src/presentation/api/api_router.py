@@ -45,6 +45,12 @@ from src.presentation.api.routes.bom_router import router as bom_router
 api_router.include_router(bom_router)
 
 # ======================
+# BEER RECIPE ROUTER
+# ======================
+from src.presentation.api.routes.recipe_router import router as recipe_router
+api_router.include_router(recipe_router)
+
+# ======================
 # AUDIT LOGS ROUTER
 # ======================
 from src.presentation.api.routes import audit_logs_router
