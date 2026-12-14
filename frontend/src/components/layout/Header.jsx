@@ -43,6 +43,7 @@ const routeNames = {
   usuarios: "Usuarios",
   configuracion: "Configuración",
   perfil: "Mi Perfil",
+  "nueva-receta": "Nueva Receta",
 };
 
 export function Header() {
@@ -64,7 +65,6 @@ export function Header() {
               <BreadcrumbItem>
                 <BreadcrumbLink asChild>
                   <Link to="/dashboard" className="flex items-center gap-1">
-                    <Home className="h-3.5 w-3.5" />
                     <span className="hidden sm:inline">Inicio</span>
                   </Link>
                 </BreadcrumbLink>
@@ -84,9 +84,11 @@ export function Header() {
                     <BreadcrumbSeparator />
                     <BreadcrumbItem>
                       {isLast ? (
-                        <BreadcrumbPage>{displayName}</BreadcrumbPage>
-                      ) : segment === 'inventario' ? (
-                        <span className="text-muted-foreground">{displayName}</span>
+                        <BreadcrumbPage className="font-medium">{displayName}</BreadcrumbPage>
+                      ) : segment === "inventario" ? (
+                        <span className="text-muted-foreground">
+                          {displayName}
+                        </span>
                       ) : (
                         <BreadcrumbLink asChild>
                           <Link to={routeTo}>{displayName}</Link>

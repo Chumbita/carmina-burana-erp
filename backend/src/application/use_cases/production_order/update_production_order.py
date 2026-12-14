@@ -16,8 +16,11 @@ from src.domain.value_objects.production_order_status import ProductionOrderStat
 from src.domain.exceptions.production_exceptions import (
     ProductionOrderNotFoundException,
     ProductionOrderCannotBeUpdatedException,
-    BomNotFoundException,
 )
+from src.domain.repositories.recipe_repository import IRecipeRepository
+from src.domain.repositories.item_repository import IItemRepostory
+from src.domain.repositories.uom_repository import IUomRepository
+from src.application.use_cases.production_order.production_formula_resolver import ProductionFormulaResolver
 
 
 class UpdateProductionOrderUseCase:
@@ -46,9 +49,15 @@ class UpdateProductionOrderUseCase:
         lot_repository: IInventoryLotRepository,
         transaction_repository: IInventoryTransactionRepository,
         audit_log_service: AuditLogService | None = None,
+        recipe_repository: IRecipeRepository | None = None,
+        item_repository: IItemRepostory | None = None,
+        uom_repository: IUomRepository | None = None,
     ) -> None:
         self._production_order_repository = production_order_repository
         self._bom_repository = bom_repository
+        self._formula_resolver = ProductionFormulaResolver(
+            bom_repository, recipe_repository, item_repository, uom_repository
+        )
         self._stock_service = ProductionStockService(
             balance_repository, lot_repository, transaction_repository
         )
@@ -93,9 +102,7 @@ class UpdateProductionOrderUseCase:
         # 3-5. Ajuste de reservas si cambia la cantidad planificada
         uom_symbol = None
         if quantity_changed:
-            bom = await self._bom_repository.get_detailed_bom_by_id(order.bom_id)
-            if bom is None:
-                raise BomNotFoundException(order.bom_id)
+            bom = await self._formula_resolver.resolve_for_order(order)
 
             await self._stock_service.release_reservations(
                 bom=bom,

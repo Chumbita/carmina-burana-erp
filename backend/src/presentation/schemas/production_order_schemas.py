@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from datetime import date, datetime
 from decimal import Decimal
 from typing import List, Optional
@@ -8,10 +8,17 @@ from typing import List, Optional
 
 class CreateProductionOrderSchema(BaseModel):
     item_id: int
-    bom_id: int
+    bom_id: Optional[int] = None
+    recipe_version_id: Optional[int] = None
     planned_quantity: Decimal = Field(..., gt=0)
     schedule_date: date = Field(..., description="Fecha programada de producción obligatoria")
     description: Optional[str] = Field(None, max_length=255)
+
+    @model_validator(mode="after")
+    def validate_formulation_source(self):
+        if (self.bom_id is None) == (self.recipe_version_id is None):
+            raise ValueError("Exactly one of bom_id or recipe_version_id is required")
+        return self
 
 
 class DiscardProductionOrderRequestSchema(BaseModel):
@@ -29,7 +36,8 @@ class UpdateProductionOrderRequestSchema(BaseModel):
 class ProductionOrderResponseSchema(BaseModel):
     id: int
     item_id: int
-    bom_id: int
+    bom_id: Optional[int]
+    recipe_version_id: Optional[int]
     planned_quantity: Decimal
     produced_quantity: Decimal
     status: str
@@ -45,6 +53,7 @@ class ProductionOrderListResponseSchema(BaseModel):
     id: int
     item_name: str
     bom_version: str
+    recipe_version_id: Optional[int] = None
     planned_quantity: Decimal
     base_uom_symbol: str
     schedule_date: datetime
@@ -106,8 +115,9 @@ class ProductionOrderDetailSchema(BaseModel):
     id: int
     item_id: int
     item_name: str
-    bom_id: int
+    bom_id: Optional[int]
     bom_version: int
+    recipe_version_id: Optional[int]
     planned_quantity: Decimal
     produced_quantity: Decimal
     status: str

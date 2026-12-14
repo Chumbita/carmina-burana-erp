@@ -80,6 +80,15 @@ export const ENDPOINTS = {
       GET_ALL: '/bom',
       GET_BY_ID: (id) => `/bom/${id}`,
     },
+    // Beer recipes
+    RECIPES: {
+      GET_PAGINATED: '/recipes/paginated',
+      GET_OPTIONS: '/recipes/options',
+      GET_BY_ID: (id) => `/recipes/${id}`,
+      CREATE: '/recipes',
+      UPDATE: (id) => `/recipes/${id}`,
+      DELETE: (id) => `/recipes/${id}`,
+    },
 
     // Products
   PRODUCTS: {

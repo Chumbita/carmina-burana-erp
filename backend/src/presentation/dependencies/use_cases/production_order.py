@@ -5,6 +5,9 @@ from src.infrastructure.database.deps import get_db
 from src.infrastructure.database.repositories.audit_log_repository import AuditLogRepository
 from src.infrastructure.database.repositories.production_order_repository import ProductionOrderRepository
 from src.infrastructure.database.repositories.bom_repository import BomRepository
+from src.infrastructure.database.repositories.recipe_repository import RecipeRepository
+from src.infrastructure.database.repositories.item_repository import ItemRepository
+from src.infrastructure.database.repositories.uom_repository import UomRepository
 from src.infrastructure.database.repositories.inventory_balance_repository import InventoryBalanceRepository
 from src.infrastructure.database.repositories.inventory_lot_repository import InventoryLotRepository
 from src.infrastructure.database.repositories.inventory_transaction_repository import InventoryTransactionRepository
@@ -53,6 +56,9 @@ def get_plan_production_order_use_case(
         balance_repository=InventoryBalanceRepository(session),
         lot_repository=InventoryLotRepository(session),
         audit_log_service=_build_audit_log_service(session),
+        recipe_repository=RecipeRepository(session),
+        item_repository=ItemRepository(session),
+        uom_repository=UomRepository(session),
     )
 
 
@@ -66,6 +72,9 @@ def get_execute_production_order_use_case(
         balance_repository=InventoryBalanceRepository(session),
         inventory_movement_use_case=_get_inventory_movement_use_case(session),
         audit_log_service=_build_audit_log_service(session),
+        recipe_repository=RecipeRepository(session),
+        item_repository=ItemRepository(session),
+        uom_repository=UomRepository(session),
     )
 
 
@@ -79,6 +88,9 @@ def get_cancel_production_order_use_case(
         lot_repository=InventoryLotRepository(session),
         transaction_repository=InventoryTransactionRepository(session),
         audit_log_service=_build_audit_log_service(session),
+        recipe_repository=RecipeRepository(session),
+        item_repository=ItemRepository(session),
+        uom_repository=UomRepository(session),
     )
 
 def get_list_incomplete_productions_use_case(
@@ -90,6 +102,9 @@ def get_list_incomplete_productions_use_case(
         bom_repository=BomRepository(session),
         balance_repository=InventoryBalanceRepository(session),
         lot_repository=InventoryLotRepository(session),
+        recipe_repository=RecipeRepository(session),
+        item_repository=ItemRepository(session),
+        uom_repository=UomRepository(session),
     )
 
 
@@ -122,6 +137,9 @@ def get_production_order_by_id_use_case(
         bom_repository=BomRepository(session),
         balance_repository=InventoryBalanceRepository(session),
         lot_repository=InventoryLotRepository(session),
+        recipe_repository=RecipeRepository(session),
+        item_repository=ItemRepository(session),
+        uom_repository=UomRepository(session),
     )
 
 
@@ -135,4 +153,7 @@ def get_update_production_order_use_case(
         lot_repository=InventoryLotRepository(session),
         transaction_repository=InventoryTransactionRepository(session),
         audit_log_service=_build_audit_log_service(session),
+        recipe_repository=RecipeRepository(session),
+        item_repository=ItemRepository(session),
+        uom_repository=UomRepository(session),
     )

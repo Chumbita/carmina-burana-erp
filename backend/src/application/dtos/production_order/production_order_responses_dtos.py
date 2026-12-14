@@ -60,8 +60,9 @@ class ProductionOrderDetailResponse:
     id: int
     item_id: int
     item_name: str
-    bom_id: int
+    bom_id: Optional[int]
     bom_version: int
+    recipe_version_id: Optional[int]
     planned_quantity: Decimal
     produced_quantity: Decimal
     status: str
@@ -81,8 +82,9 @@ class ProductionOrderDetailResponse:
             id=data["id"],
             item_id=data["item_id"],
             item_name=data["item_name"],
-            bom_id=data["bom_id"],
-            bom_version=data["bom_version"],
+            bom_id=data.get("bom_id"),
+            bom_version=data.get("bom_version"),
+            recipe_version_id=data.get("recipe_version_id"),
             planned_quantity=data["planned_quantity"],
             produced_quantity=data["produced_quantity"],
             status=data["status"],

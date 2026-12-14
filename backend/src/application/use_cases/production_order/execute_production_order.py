@@ -20,6 +20,10 @@ from src.domain.exceptions.production_exceptions import (
     BomNotFoundException,
     ProductionOrderCannotBeExecutedException,
 )
+from src.domain.repositories.recipe_repository import IRecipeRepository
+from src.domain.repositories.item_repository import IItemRepostory
+from src.domain.repositories.uom_repository import IUomRepository
+from src.application.use_cases.production_order.production_formula_resolver import ProductionFormulaResolver
 
 
 class ExecuteProductionOrderUseCase:
@@ -45,9 +49,15 @@ class ExecuteProductionOrderUseCase:
         balance_repository: IInventoryBalanceRepository,
         inventory_movement_use_case: InventoryMovementUseCase,
         audit_log_service: AuditLogService | None = None,
+        recipe_repository: IRecipeRepository | None = None,
+        item_repository: IItemRepostory | None = None,
+        uom_repository: IUomRepository | None = None,
     ) -> None:
         self._production_order_repository = production_order_repository
         self._bom_repository = bom_repository
+        self._formula_resolver = ProductionFormulaResolver(
+            bom_repository, recipe_repository, item_repository, uom_repository
+        )
         self._lot_repository = lot_repository
         self._balance_repository = balance_repository
         self._inventory_movement = inventory_movement_use_case
@@ -73,10 +83,8 @@ class ExecuteProductionOrderUseCase:
         if order.status.value != "PLANNED":
             raise ProductionOrderCannotBeExecutedException(order_id, order.status.value)
 
-        # 2. Obtener la BOM detallada
-        bom = await self._bom_repository.get_detailed_bom_by_id(order.bom_id)
-        if bom is None:
-            raise BomNotFoundException(order.bom_id)
+        # 2. Resolve the exact BOM or recipe version pinned to the order.
+        bom = await self._formula_resolver.resolve_for_order(order)
 
         # 3. Consumir stock (misma lógica que StartProductionOrderUseCase)
         scale = order.planned_quantity / bom["quantity"]

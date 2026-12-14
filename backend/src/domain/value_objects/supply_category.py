@@ -9,4 +9,6 @@ class SupplyCategory(str, Enum):
     CLARIFIER = "Clarificante"  # Irlandita, gelatina, etc
     GAS       = "Gas"           # CO2, nitrógeno
     CLEANING  = "Limpieza"      # Sanitizantes
-    OTHER     = "Otro"
+    PRESERVATIVE = "Conservantes"
+    FLAVOR       = "Sabores"
+    OTHER        = "Otro"

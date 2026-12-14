@@ -1,4 +1,5 @@
 import { SUPPLY_CATEGORIES, PACKAGING_TYPES } from '../schemas/supply.schema'
+import { getSupplyCategoryLabel } from '../dto/supply.dto'
 
 export const ALL_FILTER_VALUE = 'all'
 
@@ -23,9 +24,12 @@ export const SUPPLY_SORT_FIELDS = [
 export function buildCategoryOptions() {
   return [
     { value: ALL_FILTER_VALUE, label: 'Categorías...' },
-    ...[...SUPPLY_CATEGORIES, ...PACKAGING_TYPES].map((category) => ({
-      value: category,
-      label: category,
-    })),
+    ...[
+      ...SUPPLY_CATEGORIES.map((category) => ({
+        value: category,
+        label: getSupplyCategoryLabel(category),
+      })),
+      ...PACKAGING_TYPES.map((category) => ({ value: category, label: category })),
+    ],
   ]
 }
