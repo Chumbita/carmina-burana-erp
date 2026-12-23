@@ -36,9 +36,9 @@ SEED_DATA = {
         {"code": "beer"},
     ],
     "uoms": [
-        {"name": "Kilogramo", "symbol": "kg", "uom_type": "MASS", "is_base": True, "factor_to_base": None},
+        {"name": "Kilogramo", "symbol": "kg", "uom_type": "MASS", "is_base": True, "factor_to_base": Decimal("1")},
         {"name": "Unidad", "symbol": "un", "uom_type": "UNIT", "is_base": True, "factor_to_base": None},
-        {"name": "Litro", "symbol": "L", "uom_type": "VOLUME", "is_base": True, "factor_to_base": None},
+        {"name": "Litro", "symbol": "L", "uom_type": "VOLUME", "is_base": True, "factor_to_base": Decimal("1")},
     ],
     "suppliers": [
         {"name": "MaltCo", "status": "ACTIVE"},
