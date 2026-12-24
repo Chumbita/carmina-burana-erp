@@ -23,9 +23,14 @@ class LotAlreadyFilledError(Exception):
 
 
 class KegNotFoundError(Exception):
-    def __init__(self, keg_id: int) -> None:
+    """Takes the keg id, or its code when the keg was looked up by code."""
+
+    def __init__(self, keg_id: int | str) -> None:
         self.keg_id = keg_id
-        super().__init__(f"The keg with id '{keg_id}' was not found.")
+        if isinstance(keg_id, str):
+            super().__init__(f"The keg '{keg_id}' was not found.")
+        else:
+            super().__init__(f"The keg with id '{keg_id}' was not found.")
 
 
 class KegCodeTakenError(Exception):
@@ -45,7 +50,7 @@ class NotEnoughKegsError(Exception):
 
 
 class KegsTakenError(Exception):
-    """Another fill took some of the same kegs first; retrying picks other available ones."""
+    """Another fill or movement changed some of the same kegs first; retrying picks other available ones."""
 
     def __init__(self) -> None:
         super().__init__("Some of those kegs were just filled by someone else. Try again.")

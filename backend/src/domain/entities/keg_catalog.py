@@ -59,6 +59,8 @@ class KegState(KegCatalogEntry):
 
     # Kegs in a fillable state (e.g. "Listo para llenar") are offered when filling a lot.
     is_fillable: bool = False
+    # Moving a keg to a closing state (e.g. "Sucio") closes the fill it holds (D7).
+    closes_fill: bool = False
 
 
 @dataclass

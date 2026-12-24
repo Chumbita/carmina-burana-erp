@@ -31,14 +31,31 @@ class Keg:
     updated_at: Optional[datetime] = None
     id: Optional[int] = None
 
-    def change_state(self, state_id: int) -> None:
-        self.state_id = state_id
-        self.updated_at = _utcnow()
-
-    def fill(self, state_id: int, location_id: int) -> None:
+    def move(self, user_id: int, state_id: int, location_id: int, emptied: bool = False) -> "KegMovement":
+        """Moves the keg and returns the movement to record in its history."""
+        movement = KegMovement(
+            self.id, user_id, self.state_id, state_id, self.location_id, location_id, emptied
+        )
         self.state_id = state_id
         self.location_id = location_id
-        self.updated_at = _utcnow()
+        self.updated_at = movement.created_at
+        return movement
+
+
+@dataclass
+class KegMovement:
+    """One change of a keg's state or location, by a user. Append-only (S4).
+    `emptied`: the change closed the fill the keg held."""
+
+    keg_id: int
+    user_id: int
+    from_state_id: int
+    to_state_id: int
+    from_location_id: int
+    to_location_id: int
+    emptied: bool = False
+    created_at: datetime = field(default_factory=_utcnow)
+    id: Optional[int] = None
 
 
 @dataclass
@@ -52,6 +69,57 @@ class KegFill:
     emptied_at: Optional[datetime] = None
     created_at: datetime = field(default_factory=_utcnow)
     id: Optional[int] = None
+
+
+@dataclass(frozen=True)
+class KegFillRecord:
+    """A fill as shown in the keg's card: the lot, its beer and dates."""
+
+    id: int
+    lot_id: int
+    lot_code: str
+    production_order_id: int
+    beer_name: str
+    style: Optional[str]
+    production_date: Optional[datetime]
+    expiration_date: Optional[datetime]
+    transfer_date: date
+    emptied_at: Optional[datetime]
+    created_at: datetime
+
+
+@dataclass(frozen=True)
+class KegMovementRecord:
+    id: int
+    user_name: str
+    from_state: str
+    to_state: str
+    from_location: str
+    to_location: str
+    emptied: bool
+    created_at: datetime
+
+
+@dataclass(frozen=True)
+class KegDetail:
+    """The keg's card: names of its catalogs (even deactivated ones) and its history, newest first."""
+
+    id: int
+    code: str
+    is_active: bool
+    capacity_id: int
+    capacity_name: str
+    state_id: int
+    state_name: str
+    location_id: int
+    location_name: str
+    fills: List[KegFillRecord]
+    movements: List[KegMovementRecord]
+
+    @property
+    def current(self) -> Optional[KegFillRecord]:
+        """The lot the keg holds now, if any."""
+        return next((fill for fill in self.fills if fill.emptied_at is None), None)
 
 
 @dataclass(frozen=True)
