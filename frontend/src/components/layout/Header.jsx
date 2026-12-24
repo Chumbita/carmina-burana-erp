@@ -29,6 +29,7 @@ const routeNames = {
   alertas: "Alertas de Stock",
   barriles: "Barriles",
   embarrilar: "Embarrilar",
+  etiquetas: "Etiquetas",
   estado: "Estado de Barriles",
   movimientos: "Movimientos",
   distribucion: "Distribución",

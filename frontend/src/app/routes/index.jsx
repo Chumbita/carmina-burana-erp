@@ -64,6 +64,12 @@ const KegDetailPage = lazy(() =>
   })),
 );
 
+const KegLabelsPage = lazy(() =>
+  import('@/features/kegs/labels').then((module) => ({
+    default: module.KegLabelsPage,
+  })),
+);
+
 const KegFleetPage = lazy(() =>
   import('@/features/kegs/fleet').then((module) => ({
     default: module.KegFleetPage,
@@ -230,6 +236,10 @@ export const router = createBrowserRouter([
       {
         path: "/barriles/embarrilar",
         element: <KegFillPage />,
+      },
+      {
+        path: "/barriles/etiquetas",
+        element: <KegLabelsPage />,
       },
       {
         path: "/barriles/configuracion",
