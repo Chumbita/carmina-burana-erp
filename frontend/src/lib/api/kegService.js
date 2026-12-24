@@ -40,6 +40,16 @@ export const kegService = {
     return response.data
   },
 
+  getByCode: async (code) => {
+    const response = await privateClient.get(ENDPOINTS.KEGS.DETAIL(code))
+    return response.data
+  },
+
+  move: async (code, data) => {
+    const response = await privateClient.post(ENDPOINTS.KEGS.MOVEMENTS(code), data)
+    return response.data
+  },
+
   getFillableLots: async () => {
     const response = await privateClient.get(ENDPOINTS.KEGS.FILLABLE_LOTS)
     return response.data

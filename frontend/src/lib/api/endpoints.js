@@ -118,6 +118,8 @@ export const ENDPOINTS = {
     LIST: '/kegs',
     REGISTER: '/kegs',
     CHANGE_STATE: '/kegs/state',
+    DETAIL: (code) => `/kegs/${encodeURIComponent(code)}`,
+    MOVEMENTS: (code) => `/kegs/${encodeURIComponent(code)}/movements`,
     FILLABLE_LOTS: '/kegs/fillable-lots',
     FILL_PLAN: (lotId) => `/kegs/fillable-lots/${lotId}/recommendation`,
     FILL: '/kegs/fill',
