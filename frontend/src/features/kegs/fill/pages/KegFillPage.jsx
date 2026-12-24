@@ -1,5 +1,6 @@
 import { Tags } from 'lucide-react'
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 
 import { useNotification } from '@/components/shared/notifications/useNotification'
 import { Alert, AlertDescription } from '@/components/ui/Alert'
@@ -47,6 +48,7 @@ function CatalogSelect({ id, label, value, onChange, entries }) {
 
 export default function KegFillPage() {
   const notify = useNotification()
+  const navigate = useNavigate()
   const {
     lots, lot, lines, states, locations, loading, planLoading, planError,
     values, preview, liters, setField, setQuantity, reset, fill,
@@ -56,8 +58,11 @@ export default function KegFillPage() {
 
   const doFill = () =>
     fill.mutate(undefined, {
-      onSuccess: (kegs) =>
-        notify.success(`Se embarrilaron ${kegs.length} barriles: ${kegs.map((k) => k.code).join(', ')}.`),
+      onSuccess: (kegs) => {
+        notify.success(`Se embarrilaron ${kegs.length} barriles: ${kegs.map((k) => k.code).join(', ')}.`)
+        // The labels are printed right after filling.
+        navigate(`/barriles/etiquetas?lote=${lot.lot_id}`)
+      },
       onError: (err) => notify.error(fillErrorMessage(err)),
     })
 

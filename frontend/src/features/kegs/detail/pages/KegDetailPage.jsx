@@ -1,4 +1,4 @@
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Printer } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 
 import { useNotification } from '@/components/shared/notifications/useNotification'
@@ -21,7 +21,7 @@ function Row({ label, value }) {
   )
 }
 
-function CurrentLot({ current }) {
+function CurrentLot({ code, current }) {
   return (
     <Card className="min-w-0 gap-4">
       <CardHeader>
@@ -29,13 +29,21 @@ function CurrentLot({ current }) {
       </CardHeader>
       <CardContent>
         {current ? (
-          <dl className="space-y-2">
-            <Row label="Lote" value={current.lot_code} />
-            <Row label="Estilo" value={current.style ?? '—'} />
-            <Row label="Elaboración" value={formatDate(current.production_date)} />
-            <Row label="Trasvase" value={formatDate(current.transfer_date)} />
-            <Row label="Vencimiento" value={formatDate(current.expiration_date)} />
-          </dl>
+          <div className="space-y-4">
+            <dl className="space-y-2">
+              <Row label="Lote" value={current.lot_code} />
+              <Row label="Estilo" value={current.style ?? '—'} />
+              <Row label="Elaboración" value={formatDate(current.production_date)} />
+              <Row label="Trasvase" value={formatDate(current.transfer_date)} />
+              <Row label="Vencimiento" value={formatDate(current.expiration_date)} />
+            </dl>
+            <Button asChild variant="outline" className="h-11 w-full">
+              <Link to={`/barriles/etiquetas?barril=${encodeURIComponent(code)}`}>
+                <Printer />
+                Imprimir etiqueta
+              </Link>
+            </Button>
+          </div>
         ) : (
           <p className="text-sm text-muted-foreground">El barril no tiene ningún lote ahora.</p>
         )}
@@ -91,7 +99,7 @@ function KegDetail({ code }) {
 
       {!detail.loading && !detail.error && (
         <div className="grid gap-4 md:grid-cols-2">
-          <CurrentLot current={keg.current} />
+          <CurrentLot code={keg.code} current={keg.current} />
           <MoveKegCard detail={detail} onMove={move} />
           <KegMovementHistory movements={keg.movements} />
           <KegFillHistory fills={keg.fills} />
