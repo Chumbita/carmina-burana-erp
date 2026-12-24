@@ -1,5 +1,5 @@
-import { Navigate } from "react-router-dom";
-import { useAuth } from "@/features/auth";
+import { Navigate, useLocation } from "react-router-dom";
+import { loginRedirect, useAuth } from "@/features/auth";
 
 // Componentes de shadcn
 import { Spinner } from "@/components/ui/Spinner";
@@ -10,6 +10,7 @@ import { Spinner } from "@/components/ui/Spinner";
 
 export default function PublicGuard({ children }) {
   const { isLoggedIn, isLoading } = useAuth();
+  const location = useLocation();
 
   // Mostrar spinner mientras se hidrata la sesión.
   if (isLoading) {
@@ -20,10 +21,10 @@ export default function PublicGuard({ children }) {
     );
   }
 
-  // Si el usuario está autenticado lo redirecciona al dashboard.
+  // Si el usuario está autenticado lo redirecciona a la página que pidió o al dashboard.
   // Esto es para evitar que un usuario autenticado acceda a /auth-login
   if (isLoggedIn) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={loginRedirect(location)} replace />;
   }
 
   return children;
