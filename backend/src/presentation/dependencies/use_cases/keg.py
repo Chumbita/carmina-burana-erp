@@ -22,7 +22,9 @@ from src.application.use_cases.keg.manage_keg_catalog import (
 )
 from src.application.use_cases.keg.manage_kegs import (
     ChangeKegsStateUseCase,
+    GetKegDetailUseCase,
     ListKegsUseCase,
+    MoveKegUseCase,
     RegisterKegsUseCase,
 )
 from src.domain.entities.keg_catalog import KegCapacity, KegCatalogEntry, KegLocation, KegState
@@ -87,6 +89,16 @@ def get_list_kegs_use_case(session: AsyncSession = Depends(get_db)) -> ListKegsU
 
 def get_change_kegs_state_use_case(session: AsyncSession = Depends(get_db)) -> ChangeKegsStateUseCase:
     return ChangeKegsStateUseCase(KegRepository(session), _catalog_repository(session, "states"))
+
+
+def get_keg_detail_use_case(session: AsyncSession = Depends(get_db)) -> GetKegDetailUseCase:
+    return GetKegDetailUseCase(KegRepository(session))
+
+
+def get_move_keg_use_case(session: AsyncSession = Depends(get_db)) -> MoveKegUseCase:
+    return MoveKegUseCase(
+        KegRepository(session), _catalog_repository(session, "states"), _catalog_repository(session, "locations")
+    )
 
 
 def get_list_fillable_lots_use_case(session: AsyncSession = Depends(get_db)) -> ListFillableLotsUseCase:
