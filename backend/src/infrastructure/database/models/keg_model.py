@@ -16,6 +16,7 @@ class KegStateModel(_KegCatalogColumns, Base):
     __tablename__ = "keg_state"
 
     is_fillable = Column(Boolean, nullable=False, default=False, server_default=text("false"))
+    closes_fill = Column(Boolean, nullable=False, default=False, server_default=text("false"))
 
 
 class KegLocationModel(_KegCatalogColumns, Base):
@@ -59,4 +60,20 @@ class KegFillModel(Base):
     production_order_id = Column(BigInteger, ForeignKey("production_order.id"), nullable=False)
     transfer_date = Column(Date, nullable=False)
     emptied_at = Column(TIMESTAMP, nullable=True)
+    created_at = Column(TIMESTAMP, nullable=False)
+
+
+class KegMovementModel(Base):
+    """Append-only history of a keg's state and location changes, with who made them."""
+
+    __tablename__ = "keg_movement"
+
+    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    keg_id = Column(Integer, ForeignKey("keg.id"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    from_state_id = Column(Integer, ForeignKey("keg_state.id"), nullable=False)
+    to_state_id = Column(Integer, ForeignKey("keg_state.id"), nullable=False)
+    from_location_id = Column(Integer, ForeignKey("keg_location.id"), nullable=False)
+    to_location_id = Column(Integer, ForeignKey("keg_location.id"), nullable=False)
+    emptied = Column(Boolean, nullable=False, default=False)
     created_at = Column(TIMESTAMP, nullable=False)
