@@ -188,3 +188,24 @@
     @apply bg-background text-foreground;
     }
 }
+
+/* Hojas imprimibles: un `.print-sheet` directo en <body> es lo único que se imprime. */
+.print-sheet {
+    display: none;
+}
+
+@page print-sheet {
+    size: A4;
+    margin: 10mm;
+}
+
+@media print {
+    body:has(> .print-sheet) > :not(.print-sheet) {
+        display: none !important;
+    }
+
+    .print-sheet {
+        display: block;
+        page: print-sheet;
+    }
+}

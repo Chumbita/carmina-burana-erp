@@ -4,7 +4,7 @@ export const KEG_CATALOGS = [
   {
     key: 'states',
     title: 'Estados',
-    description: 'Ciclo de vida del barril. Los aptos para llenar se ofrecen al embarrilar.',
+    description: 'Ciclo de vida del barril. Los aptos para llenar se ofrecen al embarrilar; los que vacían el barril cierran su lote.',
     placeholder: 'Nuevo estado',
   },
   {

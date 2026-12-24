@@ -1,5 +1,6 @@
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 
 import { DataTable } from '@/components/shared/DataTable'
 import { FilterBar } from '@/components/shared/FilterBar'
@@ -64,7 +65,15 @@ export default function KegFleetPage() {
         />
       ),
     },
-    { accessor: 'code', header: 'Barril', render: (code) => <span className="font-medium tabular-nums">{code}</span> },
+    {
+      accessor: 'code',
+      header: 'Barril',
+      render: (code) => (
+        <Link to={`/barriles/${code}`} className="font-medium tabular-nums underline-offset-4 hover:underline">
+          {code}
+        </Link>
+      ),
+    },
     { accessor: 'capacity_id', header: 'Capacidad', render: (id) => capacityName(id) },
     {
       accessor: 'state_id',
