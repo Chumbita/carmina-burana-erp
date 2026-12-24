@@ -4,7 +4,7 @@
 
 from typing import List, Optional, Protocol, Set, Tuple
 
-from src.domain.entities.keg import FillableLot, Keg, KegDetail, KegFill, KegMovement
+from src.domain.entities.keg import FillableLot, Keg, KegDetail, KegFill, KegLabel, KegMovement
 
 
 class IKegRepository(Protocol):
@@ -47,6 +47,10 @@ class IKegRepository(Protocol):
 
     async def get_detail(self, code: str) -> Optional[KegDetail]:
         """The keg's card, active or not."""
+        ...
+
+    async def list_labels(self) -> List[KegLabel]:
+        """One label per active keg that holds a lot; newest lots first, then by keg."""
         ...
 
     async def open_fill_keg_ids(self, keg_ids: List[int]) -> Set[int]:

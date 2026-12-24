@@ -123,6 +123,21 @@ class KegDetail:
 
 
 @dataclass(frozen=True)
+class KegLabel:
+    """What the printed label of a filled keg says: its fixed code and the lot it holds now (S3)."""
+
+    code: str
+    capacity_name: str
+    lot_id: int
+    lot_code: str
+    beer_name: str
+    style: Optional[str]
+    production_date: Optional[datetime]
+    expiration_date: Optional[datetime]
+    transfer_date: date
+
+
+@dataclass(frozen=True)
 class FillableLot:
     """A lot produced by a DONE production order, the only kind that can be filled."""
 

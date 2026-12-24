@@ -17,6 +17,7 @@ from src.domain.entities.keg import (
     KegDetail,
     KegFill,
     KegFillRecord,
+    KegLabel,
     KegMovement,
     KegMovementRecord,
 )
@@ -213,6 +214,29 @@ class KegRepository(IKegRepository):
             .order_by(KegMovementModel.id.desc())
         )
         return [KegMovementRecord(*row) for row in (await self._session.execute(stmt)).all()]
+
+    async def list_labels(self) -> List[KegLabel]:
+        stmt = (
+            select(
+                KegModel.code,
+                KegCapacityModel.name,
+                KegFillModel.lot_id,
+                InventoryLotModel.lot_code,
+                ItemModel.name,
+                BeerModel.style,
+                InventoryLotModel.production_date,
+                InventoryLotModel.expiration_date,
+                KegFillModel.transfer_date,
+            )
+            .join(KegModel, KegModel.id == KegFillModel.keg_id)
+            .join(KegCapacityModel, KegCapacityModel.id == KegModel.capacity_id)
+            .join(InventoryLotModel, InventoryLotModel.id == KegFillModel.lot_id)
+            .join(ItemModel, ItemModel.id == InventoryLotModel.item_id)
+            .outerjoin(BeerModel, BeerModel.item_id == ItemModel.id)
+            .where(KegFillModel.emptied_at.is_(None), KegModel.is_active.is_(True))
+            .order_by(KegFillModel.lot_id.desc(), KegModel.id)
+        )
+        return [KegLabel(*row) for row in (await self._session.execute(stmt)).all()]
 
     async def lot_has_fills(self, lot_id: int) -> bool:
         return (await self._session.execute(select(exists().where(KegFillModel.lot_id == lot_id)))).scalar_one()
