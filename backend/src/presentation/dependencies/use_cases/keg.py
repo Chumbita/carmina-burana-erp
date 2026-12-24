@@ -23,6 +23,7 @@ from src.application.use_cases.keg.manage_keg_catalog import (
 from src.application.use_cases.keg.manage_kegs import (
     ChangeKegsStateUseCase,
     GetKegDetailUseCase,
+    ListKegLabelsUseCase,
     ListKegsUseCase,
     MoveKegUseCase,
     RegisterKegsUseCase,
@@ -93,6 +94,10 @@ def get_change_kegs_state_use_case(session: AsyncSession = Depends(get_db)) -> C
 
 def get_keg_detail_use_case(session: AsyncSession = Depends(get_db)) -> GetKegDetailUseCase:
     return GetKegDetailUseCase(KegRepository(session))
+
+
+def get_list_keg_labels_use_case(session: AsyncSession = Depends(get_db)) -> ListKegLabelsUseCase:
+    return ListKegLabelsUseCase(KegRepository(session))
 
 
 def get_move_keg_use_case(session: AsyncSession = Depends(get_db)) -> MoveKegUseCase:

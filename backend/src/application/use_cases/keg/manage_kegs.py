@@ -6,7 +6,7 @@
 
 from typing import List
 
-from src.domain.entities.keg import Keg, KegDetail, keg_code
+from src.domain.entities.keg import Keg, KegDetail, KegLabel, keg_code
 from src.domain.entities.keg_catalog import KegCapacity, KegCatalogEntry, KegLocation, KegState
 from src.domain.exceptions.keg_exceptions import KegCatalogEntryNotFoundError, KegNotFoundError
 from src.domain.repositories.keg_catalog_repository import IKegCatalogRepository
@@ -104,6 +104,14 @@ class GetKegDetailUseCase:
         if detail is None:
             raise KegNotFoundError(code)
         return detail
+
+
+class ListKegLabelsUseCase:
+    def __init__(self, kegs: IKegRepository) -> None:
+        self._kegs = kegs
+
+    async def execute(self) -> List[KegLabel]:
+        return await self._kegs.list_labels()
 
 
 class MoveKegUseCase:
