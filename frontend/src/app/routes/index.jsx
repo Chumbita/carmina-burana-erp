@@ -58,6 +58,12 @@ const KegFillPage = lazy(() =>
   })),
 );
 
+const KegDetailPage = lazy(() =>
+  import('@/features/kegs/detail').then((module) => ({
+    default: module.KegDetailPage,
+  })),
+);
+
 const KegFleetPage = lazy(() =>
   import('@/features/kegs/fleet').then((module) => ({
     default: module.KegFleetPage,
@@ -228,6 +234,10 @@ export const router = createBrowserRouter([
       {
         path: "/barriles/configuracion",
         element: <KegConfigPage />,
+      },
+      {
+        path: "/barriles/:code",
+        element: <KegDetailPage />,
       },
       {
         path: "/production/cookings",
