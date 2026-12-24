@@ -40,6 +40,11 @@ export const kegService = {
     return response.data
   },
 
+  getLabels: async () => {
+    const response = await privateClient.get(ENDPOINTS.KEGS.LABELS)
+    return response.data
+  },
+
   getByCode: async (code) => {
     const response = await privateClient.get(ENDPOINTS.KEGS.DETAIL(code))
     return response.data
