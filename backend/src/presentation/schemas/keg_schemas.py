@@ -174,3 +174,19 @@ class KegDetailResponse(BaseModel):
     current: Optional[KegFillRecordResponse] = None
     fills: List[KegFillRecordResponse]
     movements: List[KegMovementRecordResponse]
+
+
+# ── Labels ────────────────────────────────────────────────────────────
+
+class KegLabelResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    code: str
+    capacity_name: str
+    lot_id: int
+    lot_code: str
+    beer_name: str
+    style: Optional[str] = None
+    production_date: Optional[datetime] = None
+    expiration_date: Optional[datetime] = None
+    transfer_date: date

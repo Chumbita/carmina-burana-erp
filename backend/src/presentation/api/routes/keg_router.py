@@ -13,6 +13,7 @@ from src.application.use_cases.keg.fill_kegs import (
 from src.application.use_cases.keg.manage_kegs import (
     ChangeKegsStateUseCase,
     GetKegDetailUseCase,
+    ListKegLabelsUseCase,
     ListKegsUseCase,
     MoveKegUseCase,
     RegisterKegsUseCase,
@@ -23,6 +24,7 @@ from src.presentation.dependencies.use_cases.keg import (
     get_fill_kegs_use_case,
     get_keg_detail_use_case,
     get_list_fillable_lots_use_case,
+    get_list_keg_labels_use_case,
     get_list_kegs_use_case,
     get_move_keg_use_case,
     get_recommend_keg_fill_use_case,
@@ -38,6 +40,7 @@ from src.presentation.schemas.keg_schemas import (
     FillKegsRequest,
     KegDetailResponse,
     KegFillPlanResponse,
+    KegLabelResponse,
     KegResponse,
     KegStateResponse,
     RegisterKegsRequest,
@@ -143,6 +146,11 @@ async def change_kegs_state(
     user: User = Depends(get_current_user),
 ):
     return await uc.execute(body.model_dump(), user.id)
+
+
+@keg_router.get("/labels", response_model=List[KegLabelResponse])
+async def list_keg_labels(uc: ListKegLabelsUseCase = Depends(get_list_keg_labels_use_case)):
+    return await uc.execute()
 
 
 # Declared after every fixed path (/fillable-lots, /state, /fill…), so a keg code never shadows them.
