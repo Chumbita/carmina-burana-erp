@@ -22,7 +22,7 @@ export function useKegFleet() {
   const locations = useKegCatalog('locations')
   const capacities = useKegCatalog('capacities')
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.kegs.lists() })
+  const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.kegs.all })
   const register = useMutation({ mutationFn: kegService.register, onSuccess: refresh })
   const changeState = useMutation({
     mutationFn: kegService.changeState,

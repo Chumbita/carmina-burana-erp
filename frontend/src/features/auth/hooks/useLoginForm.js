@@ -5,9 +5,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 
 import { LoginSchema } from "../schemas/loginForm.schema";
 import { authService } from "../services/authService";
+import { loginRedirect } from "../utils/loginRedirect";
 import { useAuth } from "./useAuth";
-
-const DEFAULT_REDIRECT = "/dashboard";
 
 /**
  * useLoginForm - Encapsula toda la lógica del flujo de login:
@@ -24,7 +23,7 @@ export function useLoginForm() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = location.state?.from?.pathname || DEFAULT_REDIRECT;
+  const from = loginRedirect(location);
 
   const {
     register,

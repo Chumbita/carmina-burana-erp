@@ -15,6 +15,7 @@ class _NamedCatalogRequest(BaseModel):
 
 class KegStateRequest(_NamedCatalogRequest):
     is_fillable: bool = False
+    closes_fill: bool = False
 
 
 class KegLocationRequest(_NamedCatalogRequest):
@@ -40,6 +41,7 @@ class KegCatalogResponse(BaseModel):
 
 class KegStateResponse(KegCatalogResponse):
     is_fillable: bool
+    closes_fill: bool
 
 
 class KegLocationResponse(KegCatalogResponse):
@@ -118,3 +120,73 @@ class KegFillPlanResponse(BaseModel):
 
     lot: FillableLotResponse
     lines: List[KegFillLineResponse]
+
+
+# ── Card and movements ────────────────────────────────────────────────
+
+class MoveKegRequest(BaseModel):
+    state_id: int
+    location_id: int
+    emptied: bool = False
+
+
+class KegFillRecordResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    lot_id: int
+    lot_code: str
+    production_order_id: int
+    beer_name: str
+    style: Optional[str] = None
+    production_date: Optional[datetime] = None
+    expiration_date: Optional[datetime] = None
+    transfer_date: date
+    emptied_at: Optional[datetime] = None
+    created_at: datetime
+
+
+class KegMovementRecordResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    user_name: str
+    from_state: str
+    to_state: str
+    from_location: str
+    to_location: str
+    emptied: bool
+    created_at: datetime
+
+
+class KegDetailResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    code: str
+    is_active: bool
+    capacity_id: int
+    capacity_name: str
+    state_id: int
+    state_name: str
+    location_id: int
+    location_name: str
+    current: Optional[KegFillRecordResponse] = None
+    fills: List[KegFillRecordResponse]
+    movements: List[KegMovementRecordResponse]
+
+
+# ── Labels ────────────────────────────────────────────────────────────
+
+class KegLabelResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    code: str
+    capacity_name: str
+    lot_id: int
+    lot_code: str
+    beer_name: str
+    style: Optional[str] = None
+    production_date: Optional[datetime] = None
+    expiration_date: Optional[datetime] = None
+    transfer_date: date

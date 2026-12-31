@@ -113,8 +113,8 @@ export function KegCatalogPanel({ catalog }) {
     )
 
   // Sends the name too: the update request requires it.
-  const toggleFillable = (entry) =>
-    update.mutate({ id: entry.id, data: { name: entry.name, is_fillable: !entry.is_fillable } }, { onError })
+  const toggleFlag = (entry, flag) =>
+    update.mutate({ id: entry.id, data: { name: entry.name, [flag]: !entry[flag] } }, { onError })
 
   const handleDelete = () =>
     remove.mutate(pendingDelete.id, {
@@ -163,6 +163,7 @@ export function KegCatalogPanel({ catalog }) {
                   <>
                     <span className="flex-1 text-sm font-medium">{entry.name}</span>
                     {entry.is_fillable && <Badge variant="secondary">Apto para llenar</Badge>}
+                    {entry.closes_fill && <Badge variant="secondary">Vacía el barril</Badge>}
                     {catalog.hasKind && (
                       <Badge variant="outline">{locationKindLabel(entry.kind)}</Badge>
                     )}
@@ -178,10 +179,16 @@ export function KegCatalogPanel({ catalog }) {
                           Editar
                         </DropdownMenuItem>
                         {catalog.key === 'states' && (
-                          <DropdownMenuItem onSelect={() => toggleFillable(entry)}>
-                            {entry.is_fillable ? <CircleOff /> : <CircleCheck />}
-                            {entry.is_fillable ? 'Quitar apto para llenar' : 'Marcar apto para llenar'}
-                          </DropdownMenuItem>
+                          <>
+                            <DropdownMenuItem onSelect={() => toggleFlag(entry, 'is_fillable')}>
+                              {entry.is_fillable ? <CircleOff /> : <CircleCheck />}
+                              {entry.is_fillable ? 'Quitar apto para llenar' : 'Marcar apto para llenar'}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => toggleFlag(entry, 'closes_fill')}>
+                              {entry.closes_fill ? <CircleOff /> : <CircleCheck />}
+                              {entry.closes_fill ? 'Quitar que vacía el barril' : 'Marcar que vacía el barril'}
+                            </DropdownMenuItem>
+                          </>
                         )}
                         <DropdownMenuItem variant="destructive" onSelect={() => setPendingDelete(entry)}>
                           <Trash2 />

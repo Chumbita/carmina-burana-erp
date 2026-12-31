@@ -3,6 +3,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, Query, status
 from pydantic import BaseModel
 
+from src.domain.entities.user import User
 from src.presentation.dependencies.auth import get_current_user
 from src.application.use_cases.keg.fill_kegs import (
     FillKegsUseCase,
@@ -11,15 +12,21 @@ from src.application.use_cases.keg.fill_kegs import (
 )
 from src.application.use_cases.keg.manage_kegs import (
     ChangeKegsStateUseCase,
+    GetKegDetailUseCase,
+    ListKegLabelsUseCase,
     ListKegsUseCase,
+    MoveKegUseCase,
     RegisterKegsUseCase,
 )
 from src.presentation.dependencies.use_cases.keg import (
     KegCatalogUseCases,
     get_change_kegs_state_use_case,
     get_fill_kegs_use_case,
+    get_keg_detail_use_case,
     get_list_fillable_lots_use_case,
+    get_list_keg_labels_use_case,
     get_list_kegs_use_case,
+    get_move_keg_use_case,
     get_recommend_keg_fill_use_case,
     get_register_kegs_use_case,
     keg_catalog_use_cases,
@@ -31,13 +38,16 @@ from src.presentation.schemas.keg_schemas import (
     ChangeKegsStateRequest,
     FillableLotResponse,
     FillKegsRequest,
+    KegDetailResponse,
     KegFillPlanResponse,
+    KegLabelResponse,
     KegResponse,
     KegStateResponse,
     RegisterKegsRequest,
     KegLocationRequest,
     KegLocationResponse,
     KegStateRequest,
+    MoveKegRequest,
 )
 
 from src.presentation.schemas.pagination_schema import PaginatedResponse
@@ -102,8 +112,12 @@ async def recommend_keg_fill(
 
 
 @keg_router.post("/fill", response_model=List[KegResponse], status_code=status.HTTP_201_CREATED)
-async def fill_kegs(body: FillKegsRequest, uc: FillKegsUseCase = Depends(get_fill_kegs_use_case)):
-    return await uc.execute(body.model_dump())
+async def fill_kegs(
+    body: FillKegsRequest,
+    uc: FillKegsUseCase = Depends(get_fill_kegs_use_case),
+    user: User = Depends(get_current_user),
+):
+    return await uc.execute(body.model_dump(), user.id)
 
 
 @keg_router.get("", response_model=PaginatedResponse[KegResponse])
@@ -127,6 +141,29 @@ async def register_kegs(body: RegisterKegsRequest, uc: RegisterKegsUseCase = Dep
 
 @keg_router.patch("/state", response_model=List[KegResponse])
 async def change_kegs_state(
-    body: ChangeKegsStateRequest, uc: ChangeKegsStateUseCase = Depends(get_change_kegs_state_use_case)
+    body: ChangeKegsStateRequest,
+    uc: ChangeKegsStateUseCase = Depends(get_change_kegs_state_use_case),
+    user: User = Depends(get_current_user),
 ):
-    return await uc.execute(body.model_dump())
+    return await uc.execute(body.model_dump(), user.id)
+
+
+@keg_router.get("/labels", response_model=List[KegLabelResponse])
+async def list_keg_labels(uc: ListKegLabelsUseCase = Depends(get_list_keg_labels_use_case)):
+    return await uc.execute()
+
+
+# Declared after every fixed path (/fillable-lots, /state, /fill…), so a keg code never shadows them.
+@keg_router.get("/{code}", response_model=KegDetailResponse)
+async def get_keg_detail(code: str, uc: GetKegDetailUseCase = Depends(get_keg_detail_use_case)):
+    return await uc.execute(code)
+
+
+@keg_router.post("/{code}/movements", response_model=KegDetailResponse, status_code=status.HTTP_201_CREATED)
+async def move_keg(
+    code: str,
+    body: MoveKegRequest,
+    uc: MoveKegUseCase = Depends(get_move_keg_use_case),
+    user: User = Depends(get_current_user),
+):
+    return await uc.execute(code, body.model_dump(), user.id)

@@ -1,11 +1,12 @@
 # ══════════════════════════════════════════════════════════════════════════════
 # KEG FLEET USE CASES
-# Registering physical kegs, listing them and moving them between states.
+# Registering physical kegs, listing them, their card, and moving them between
+# states and locations. Every move is recorded with its user (S4).
 # ══════════════════════════════════════════════════════════════════════════════
 
 from typing import List
 
-from src.domain.entities.keg import Keg, keg_code
+from src.domain.entities.keg import Keg, KegDetail, KegLabel, keg_code
 from src.domain.entities.keg_catalog import KegCapacity, KegCatalogEntry, KegLocation, KegState
 from src.domain.exceptions.keg_exceptions import KegCatalogEntryNotFoundError, KegNotFoundError
 from src.domain.repositories.keg_catalog_repository import IKegCatalogRepository
@@ -76,16 +77,67 @@ class ChangeKegsStateUseCase:
         self._kegs = kegs
         self._states = states
 
-    async def execute(self, command: dict) -> List[Keg]:
-        await active_entry(self._states, KegState, command["state_id"])
+    async def execute(self, command: dict, user_id: int) -> List[Keg]:
+        state = await active_entry(self._states, KegState, command["state_id"])
 
         keg_ids = list(dict.fromkeys(command["keg_ids"]))
-        kegs = await self._kegs.get_by_ids(keg_ids)
+        kegs = await self._kegs.get_by_ids(keg_ids, lock=True)
         found = {keg.id for keg in kegs}
         missing = [keg_id for keg_id in keg_ids if keg_id not in found]
         if missing:
             raise KegNotFoundError(missing[0])
 
-        for keg in kegs:
-            keg.change_state(command["state_id"])
-        return await self._kegs.save_states(kegs)
+        # Kegs already in that state do not move, so they get no movement.
+        moving = [keg for keg in kegs if keg.state_id != state.id]
+        holding = await self._kegs.open_fill_keg_ids([keg.id for keg in moving]) if state.closes_fill else set()
+        movements = [keg.move(user_id, state.id, keg.location_id, emptied=keg.id in holding) for keg in moving]
+        await self._kegs.save_movements(moving, movements)
+        return kegs
+
+
+class GetKegDetailUseCase:
+    def __init__(self, kegs: IKegRepository) -> None:
+        self._kegs = kegs
+
+    async def execute(self, code: str) -> KegDetail:
+        detail = await self._kegs.get_detail(code)
+        if detail is None:
+            raise KegNotFoundError(code)
+        return detail
+
+
+class ListKegLabelsUseCase:
+    def __init__(self, kegs: IKegRepository) -> None:
+        self._kegs = kegs
+
+    async def execute(self) -> List[KegLabel]:
+        return await self._kegs.list_labels()
+
+
+class MoveKegUseCase:
+    """Changes one keg's state and/or location from its card. Moving it to a closing state,
+    or marking it empty, closes the fill it holds (S4.5)."""
+
+    def __init__(self, kegs: IKegRepository, states: IKegCatalogRepository, locations: IKegCatalogRepository) -> None:
+        self._kegs = kegs
+        self._states = states
+        self._locations = locations
+
+    async def execute(self, code: str, command: dict, user_id: int) -> KegDetail:
+        # Locked first: a concurrent move waits here and then starts from this one's result.
+        keg = await self._kegs.get_by_code(code, lock=True)
+        if keg is None:
+            raise KegNotFoundError(code)
+        state = await active_entry(self._states, KegState, command["state_id"])
+        location = await active_entry(self._locations, KegLocation, command["location_id"])
+
+        emptied = command.get("emptied", False)
+        holds_lot = keg.id in await self._kegs.open_fill_keg_ids([keg.id])
+        if emptied and not holds_lot:
+            raise ValueError(f"The keg {code} holds no lot to empty.")
+        if not emptied and (state.id, location.id) == (keg.state_id, keg.location_id):
+            raise ValueError(f"The keg {code} is already in that state and location.")
+
+        movement = keg.move(user_id, state.id, location.id, emptied=holds_lot and (emptied or state.closes_fill))
+        await self._kegs.save_movements([keg], [movement])
+        return await self._kegs.get_detail(code)

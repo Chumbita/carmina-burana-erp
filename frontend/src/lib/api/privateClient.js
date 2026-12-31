@@ -64,7 +64,9 @@ privateClient.interceptors.response.use(
 
       // Redirigir al login (solo si no ya estamos en login)
       if (!window.location.pathname.includes("/auth/login")) {
-        window.location.href = "/auth/login";
+        // La recarga pierde el estado del router: la página pedida viaja en la URL.
+        const from = encodeURIComponent(window.location.pathname);
+        window.location.href = `/auth/login?from=${from}`;
       }
 
       return Promise.reject(refreshError);

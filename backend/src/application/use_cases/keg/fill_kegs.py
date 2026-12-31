@@ -82,7 +82,7 @@ class FillKegsUseCase:
         self._locations = locations
         self._capacities = capacities
 
-    async def execute(self, command: dict) -> List[Keg]:
+    async def execute(self, command: dict, user_id: int) -> List[Keg]:
         # The same capacity sent twice adds up; picking it twice would reuse the same kegs.
         quantities = defaultdict(int)
         for item in command["items"]:
@@ -115,8 +115,7 @@ class FillKegsUseCase:
                 f"{lot.produced_quantity.normalize():f} liters."
             )
 
-        fills = []
-        for keg in chosen:
-            keg.fill(command["state_id"], command["location_id"])
-            fills.append(KegFill(keg.id, lot.lot_id, lot.production_order_id, command["transfer_date"]))
-        return await self._kegs.save_fills(chosen, fills)
+        # The movements keep the state and location each keg was listed with; saving checks them under lock.
+        movements = [keg.move(user_id, command["state_id"], command["location_id"]) for keg in chosen]
+        fills = [KegFill(keg.id, lot.lot_id, lot.production_order_id, command["transfer_date"]) for keg in chosen]
+        return await self._kegs.save_fills(chosen, fills, movements)
